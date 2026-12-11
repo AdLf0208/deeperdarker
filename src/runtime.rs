@@ -463,6 +463,84 @@ pub const LOOT_VANILLA_UNION_COUNT: usize = 40;
 /// only; the entry is omitted from the carried table.
 pub const LOOT_BLOCKED_ENTRIES: &[&str] = &["deeperdarker:catalysis"];
 
+/// New blocks declared this slice (the echo wood set around the
+/// slice-3 `echo_log`): 20 blockstates measured from the jar,
+/// including the two wall-sign forms and the potted sapling, which
+/// carry no item of their own (`"item": false` declarations).
+pub const ECHO_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:echo_wood",
+    "deeperdarker:stripped_echo_log",
+    "deeperdarker:stripped_echo_wood",
+    "deeperdarker:echo_planks",
+    "deeperdarker:echo_stairs",
+    "deeperdarker:echo_slab",
+    "deeperdarker:echo_fence",
+    "deeperdarker:echo_fence_gate",
+    "deeperdarker:echo_door",
+    "deeperdarker:echo_trapdoor",
+    "deeperdarker:echo_button",
+    "deeperdarker:echo_pressure_plate",
+    "deeperdarker:echo_sign",
+    "deeperdarker:echo_wall_sign",
+    "deeperdarker:echo_hanging_sign",
+    "deeperdarker:echo_wall_hanging_sign",
+    "deeperdarker:echo_leaves",
+    "deeperdarker:echo_sapling",
+    "deeperdarker:potted_echo_sapling",
+    "deeperdarker:echo_soil",
+];
+
+/// The 13 echo-wood recipes carried from the jar (12 shaped/shapeless
+/// set recipes plus the shapeless planks recipe), by output id.
+pub const ECHO_WOOD_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:echo_planks",
+    "deeperdarker:echo_wood",
+    "deeperdarker:stripped_echo_wood",
+    "deeperdarker:echo_stairs",
+    "deeperdarker:echo_slab",
+    "deeperdarker:echo_fence",
+    "deeperdarker:echo_fence_gate",
+    "deeperdarker:echo_door",
+    "deeperdarker:echo_trapdoor",
+    "deeperdarker:echo_button",
+    "deeperdarker:echo_pressure_plate",
+    "deeperdarker:echo_sign",
+    "deeperdarker:echo_hanging_sign",
+];
+
+/// The jar's `deeperdarker:echo_logs` tag (block and item forms):
+/// the four log/wood blocks the planks recipe accepts.
+pub const ECHO_LOGS_TAG_IDS: &[&str] = &[
+    "deeperdarker:echo_log",
+    "deeperdarker:echo_wood",
+    "deeperdarker:stripped_echo_log",
+    "deeperdarker:stripped_echo_wood",
+];
+
+/// Echo boat items: entity items, not blocks. Their placement needs
+/// boat entity registration the pin does not offer, so both stay
+/// `blocked(no-entity-type-registration)` and are not declared.
+pub const ECHO_BOAT_ITEM_IDS: &[&str] = &["deeperdarker:echo_boat", "deeperdarker:echo_chest_boat"];
+
+/// The block an axe strips `id` into, if `id` is a strippable echo
+/// wood block (the jar's vanilla axe pairing). The pin has no
+/// content-level strip mapping for mod blocks, so the glue in
+/// `lib.rs` applies this pairing on axe use.
+#[must_use]
+pub fn strip_target(id: &str) -> Option<&'static str> {
+    match id {
+        "deeperdarker:echo_log" => Some("deeperdarker:stripped_echo_log"),
+        "deeperdarker:echo_wood" => Some("deeperdarker:stripped_echo_wood"),
+        _ => None,
+    }
+}
+
+/// Whether `id` is a vanilla axe item (the strip interaction's tool).
+#[must_use]
+pub fn is_axe(id: &str) -> bool {
+    id.starts_with("minecraft:") && id.ends_with("_axe")
+}
+
 /// Degradation rules whose input block is `id`, in jar order.
 #[must_use]
 pub fn rules_for_block(id: &str) -> Vec<&'static DegradationRule> {
@@ -647,6 +725,63 @@ mod tests {
         for id in LOOT_NEW_ITEM_IDS {
             assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
         }
+    }
+
+    #[test]
+    fn echo_wood_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 4): 20 new blockstates in the echo
+        // wood set (echo_log itself was declared in slice 3), 13 shaped/
+        // shapeless recipes, the 4-id echo_logs tag, and 2 boat items
+        // that stay blocked on entity registration.
+        assert_eq!(ECHO_NEW_BLOCK_IDS.len(), 20);
+        assert_eq!(ECHO_WOOD_RECIPE_IDS.len(), 13);
+        assert_eq!(
+            ECHO_LOGS_TAG_IDS,
+            &[
+                "deeperdarker:echo_log",
+                "deeperdarker:echo_wood",
+                "deeperdarker:stripped_echo_log",
+                "deeperdarker:stripped_echo_wood",
+            ]
+        );
+        // Every recipe output is a declared block of this slice (the
+        // file name is the output id for all 13 in the jar).
+        for recipe in ECHO_WOOD_RECIPE_IDS {
+            let output = recipe
+                .strip_prefix("deeperdarker:")
+                .expect("namespaced recipe id");
+            let declared = ECHO_NEW_BLOCK_IDS
+                .iter()
+                .any(|b| b.strip_prefix("deeperdarker:") == Some(output));
+            assert!(declared, "{recipe} outputs an undeclared block");
+        }
+        // The new set is disjoint from slices 1-3 declarations except
+        // echo_log, which the echo_logs tag already names.
+        for id in ECHO_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!LOOT_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+        assert!(ECHO_LOGS_TAG_IDS.contains(&"deeperdarker:echo_log"));
+        // Boats are entity items: not blocks, not declared here.
+        for boat in ECHO_BOAT_ITEM_IDS {
+            assert!(!ECHO_NEW_BLOCK_IDS.contains(boat), "{boat} is not a block");
+        }
+        assert_eq!(ECHO_BOAT_ITEM_IDS.len(), 2);
+    }
+
+    #[test]
+    fn axe_strip_mapping_matches_the_jar_wood_pairing() {
+        assert_eq!(
+            strip_target("deeperdarker:echo_log"),
+            Some("deeperdarker:stripped_echo_log")
+        );
+        assert_eq!(
+            strip_target("deeperdarker:echo_wood"),
+            Some("deeperdarker:stripped_echo_wood")
+        );
+        assert_eq!(strip_target("deeperdarker:echo_planks"), None);
+        assert_eq!(strip_target("minecraft:oak_log"), None);
+        assert_eq!(strip_target(""), None);
     }
 
     #[test]

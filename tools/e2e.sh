@@ -34,6 +34,13 @@
 #      `enchant_randomly` reads as minecraft:enchanted_book), and at
 #      least one stack must be present. SELFTEST=loot inverts the
 #      stack-count assertion (must FAIL, EXIT:1).
+#   4b. slice 4 echo wood: craft 4 echo_planks from 1 echo_log (log
+#      1->0, result slot `deeperdarker:echo_planks 4`); setblock/readback
+#      echo_leaves, echo_sapling, echo_soil; shaped crafts echo_stairs
+#      (6 planks -> 4) and echo_wood (4 logs -> 3) and stripped_echo_wood
+#      (4 stripped logs -> 3), ingredients consumed; an iron axe strips a
+#      placed echo_log to stripped_echo_log. SELFTEST=echowood inverts the
+#      planks-count assertion (must FAIL, EXIT:1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -188,6 +195,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:soul_dust 1)
     [ "$n" = 0 ] || fail "control game delivered soul_dust (count $n)"
+    reply=$(ctl give deeperdarker:echo_planks 1 2>&1 || true)
+    echo "  give echo-planks reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:echo_planks" ;;
+    esac
+    n=$(wait_item deeperdarker:echo_planks 1)
+    [ "$n" = 0 ] || fail "control game delivered echo_planks (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -318,6 +332,97 @@ ctl wait 5 >/dev/null
 echo "  cobbled: $cobbled_before -> $(count_item deeperdarker:cobbled_gloomslate); polished: $polished_before -> $(count_item deeperdarker:polished_gloomslate)"
 [ "$(count_item deeperdarker:cobbled_gloomslate)" -eq 0 ] || fail "the recipe did not consume its cobbled_gloomslate"
 [ "$(count_item deeperdarker:polished_gloomslate)" -eq $((polished_before + 4)) ] || fail "the recipe did not add 4 polished_gloomslate"
+
+echo "== 4b. echo wood set: planks craft, leaves/sapling/soil readback, shaped crafts, axe strip =="
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the echo phase"
+ctl give deeperdarker:echo_log 1 >/dev/null
+[ "$(wait_item deeperdarker:echo_log 1)" -ge 1 ] || fail "echo_log never reached the inventory"
+log_before=$(count_item deeperdarker:echo_log)
+planks_before=$(count_item deeperdarker:echo_planks)
+echo "  echo_log before: $log_before; echo_planks before: $planks_before"
+fill_grid deeperdarker:echo_log 100
+ctl wait 10 >/dev/null
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:echo_planks 4" ] || fail "1 echo_log did not give deeperdarker:echo_planks 4"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+log_after=$(count_item deeperdarker:echo_log)
+planks_after=$(count_item deeperdarker:echo_planks)
+echo "  echo_log: $log_before -> $log_after; echo_planks: $planks_before -> $planks_after"
+if [ "$SELFTEST" = echowood ]; then
+    [ "$planks_after" = "$planks_before" ] || fail "selftest: echo_planks asserted unchanged but count went $planks_before -> $planks_after"
+fi
+[ "$log_after" -eq $((log_before - 1)) ] || fail "the planks recipe did not consume exactly 1 echo_log ($log_before -> $log_after)"
+[ "$planks_after" -eq $((planks_before + 4)) ] || fail "the planks recipe did not add 4 echo_planks ($planks_before -> $planks_after)"
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+
+for spec in "deeperdarker:echo_leaves 103 200 100" "deeperdarker:echo_sapling 103 200 101" "deeperdarker:echo_soil 103 200 102"; do
+    read -r bid bx by bz <<<"$spec"
+    ctl setblock "$bx" "$by" "$bz" "$bid" >/dev/null
+    ctl wait 10 >/dev/null
+    blk=$(ctl block "$bx" "$by" "$bz" 2>/dev/null || true)
+    echo "  readback $bid at $bx $by $bz: $blk"
+    case "$blk" in
+        *"$bid"*) ;;
+        *) fail "placed $bid did not read back at $bx $by $bz: $blk" ;;
+    esac
+done
+
+craft_once() { # ingredient give-n expected-result used-count grid-slots...
+    local ing=$1 give_n=$2 expect=$3 used=$4; shift 4
+    local result_id=${expect%% *} res_want=${expect##* }
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    ctl interact 100 200 104 >/dev/null 2>&1 || true
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "crafting table did not reopen for $result_id"
+    ctl give "$ing" "$give_n" >/dev/null
+    ctl wait 10 >/dev/null
+    local ing_before res_before
+    ing_before=$(count_item "$ing")
+    res_before=$(count_item "$result_id")
+    fill_grid "$ing" "$@"
+    ctl wait 10 >/dev/null
+    echo "  grid result: $(result_stack) (expected $expect)"
+    [ "$(result_stack)" = "$expect" ] || fail "recipe for $result_id did not give $expect"
+    ctl click-slot 200 shift >/dev/null
+    ctl wait 10 >/dev/null
+    echo "  $ing: $ing_before -> $(count_item "$ing"); $result_id: $res_before -> $(count_item "$result_id")"
+    [ "$(count_item "$ing")" -eq $((ing_before - used)) ] || fail "recipe for $result_id did not consume its $ing"
+    [ "$(count_item "$result_id")" -eq $((res_before + res_want)) ] || fail "recipe for $result_id did not add $res_want"
+    ctl close >/dev/null
+    ctl wait 5 >/dev/null
+}
+craft_once deeperdarker:echo_planks 6 "deeperdarker:echo_stairs 4" 6 100 103 104 106 107 108
+craft_once deeperdarker:echo_log 4 "deeperdarker:echo_wood 3" 4 100 101 103 104
+craft_once deeperdarker:stripped_echo_log 4 "deeperdarker:stripped_echo_wood 3" 4 100 101 103 104
+
+echo "== 4c. axe strips a placed echo_log to stripped_echo_log =="
+ctl tp 100 201 102 >/dev/null
+ctl wait 20 >/dev/null
+ctl setblock 104 200 100 deeperdarker:echo_log >/dev/null
+ctl wait 10 >/dev/null
+ctl give minecraft:iron_axe 1 >/dev/null
+[ "$(wait_item minecraft:iron_axe 1)" -ge 1 ] || fail "iron_axe never reached the inventory"
+select_item minecraft:iron_axe
+reply=$(ctl interact 104 200 100 2>&1 || true)
+echo "  axe interact reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 104 200 100 2>/dev/null || true)
+echo "  stripped readback: $blk"
+case "$blk" in
+    *deeperdarker:stripped_echo_log*) ;;
+    *) fail "axe did not strip the placed echo_log (reads $blk)" ;;
+esac
 
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
@@ -454,5 +559,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

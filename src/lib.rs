@@ -6,8 +6,9 @@
 //! frame fills it with `otherside_portal` blocks. The frame geometry
 //! lives in [`runtime`] and is unit-tested without the game.
 use mod_api::{
-    self, BlockMetadata, BlockState, BlockUpdateFlags, Flow, Hand, Hooks, HostBlockStates,
-    HostSide, InteractionResult, LevelRef, ServerHost, UseItemOnBlockEvent, UsePhase,
+    self, BlockClick, BlockMetadata, BlockState, BlockUpdateFlags, Flow, Hand, Hooks,
+    HostBlockStates, HostSide, InteractionResult, LevelRef, ServerHost, UseItemOnBlockEvent,
+    UsePhase,
 };
 
 pub mod runtime;
@@ -35,6 +36,13 @@ impl Hooks for Mod {
             return Flow::Continue;
         };
         if !is_heart(&stack.item().id(&*host)) {
+            // Slice 4: an axe strips an echo log/wood into its stripped
+            // form (the pin has no content strip mapping for mod
+            // blocks). The heart branch above keeps priority.
+            if runtime::is_axe(&stack.item().id(&*host)) && strip_echo_wood(host, click) {
+                *event.cancellation_result = InteractionResult::SuccessServer;
+                return Flow::Cancel;
+            }
             return Flow::Continue;
         }
         // Upstream only forms portals in the Overworld and the Otherside;
@@ -107,6 +115,41 @@ fn fill_portal(host: &mut dyn ServerHost, level: LevelRef, geom: &PortalGeom) ->
         }
     }
     placed
+}
+
+/// Axe strip (slice 4): replace the clicked echo log/wood block with
+/// its stripped form, preserving `axis`. Returns `false` when the
+/// clicked block is not strippable. Deviation from vanilla axe use:
+/// no tool wear or sound is applied (the hook replaces the block and
+/// claims the click before the vanilla axe action runs).
+fn strip_echo_wood(host: &mut dyn ServerHost, click: &BlockClick<'_>) -> bool {
+    let Some(level) = host.level(click.dimension.key().id()) else {
+        return false;
+    };
+    let Some(state) = level.block_state(&*host, click.pos) else {
+        return false;
+    };
+    let facts: &dyn mod_api::Host = &*host;
+    let states = facts.block_states();
+    let Ok(name) = states.name(state.block()) else {
+        return false;
+    };
+    let Some(target) = runtime::strip_target(name) else {
+        return false;
+    };
+    let Some(block) = host.block_key(target) else {
+        return false;
+    };
+    let Some(default) = host.block_state_default(block) else {
+        return false;
+    };
+    let stripped = match state.property(&states, "axis") {
+        Ok(Some(axis)) => default.with(&states, "axis", axis).unwrap_or(default),
+        _ => default,
+    };
+    level
+        .set_block(host, click.pos, stripped, update_flags())
+        .is_ok()
 }
 
 /// Block-update flags for a portal fill (notify neighbours, no re-render

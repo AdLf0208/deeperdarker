@@ -230,6 +230,108 @@ put("blockstates/echo_log.json", dump({"variants": {
 put("models/item/echo_log.json", dump({"parent": "deeperdarker:block/echo_log"}))
 put("items/echo_log.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/echo_log"}}))
 
+# Slice 4: the echo wood set. Deterministic generated placeholder art,
+# 0 jar-derived bytes. Logs are cube_column in three axis orientations
+# (echo_wood/stripped blocks reuse the slice-3 log colours in new
+# textures); stairs/slab use the slice-2 vanilla parents; the fence is
+# a post/side multipart (the wall pattern); signs are the vanilla
+# element-less particle model; sapling/potted use the cross parents.
+ECHO_LOG_MODELS = {
+    "echo_wood": ("echo_wood", "echo_wood"),
+    "stripped_echo_log": ("stripped_echo_log", "stripped_echo_log_top"),
+    "stripped_echo_wood": ("stripped_echo_wood", "stripped_echo_wood"),
+}
+for block, (side, end) in ECHO_LOG_MODELS.items():
+    put(f"textures/block/{side}.png", texture("bricks", (74, 96, 104), (48, 64, 70)) if side == "echo_wood" else texture("bricks", (104, 124, 118), (74, 94, 88)))
+    if end != side:
+        put(f"textures/block/{end}.png", texture("cobbled", (120, 140, 138), (84, 100, 98)))
+    for suffix in ("", "_horizontal"):
+        put(f"models/block/{block}{suffix}.json", dump({
+            "parent": "minecraft:block/cube_column",
+            "textures": {"end": f"deeperdarker:block/{end}", "side": f"deeperdarker:block/{side}"},
+        }))
+    put(f"blockstates/{block}.json", dump({"variants": {
+        "axis=x": {"model": f"deeperdarker:block/{block}_horizontal", "x": 90, "y": 90},
+        "axis=y": {"model": f"deeperdarker:block/{block}"},
+        "axis=z": {"model": f"deeperdarker:block/{block}_horizontal", "x": 90},
+    }}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+put("textures/block/echo_planks.png", texture("plain", (128, 144, 138), (96, 112, 104)))
+put("textures/block/echo_leaves.png", texture("portal", (64, 110, 96), (36, 66, 56)))
+put("textures/block/echo_soil.png", texture("cobbled", (52, 58, 60), (32, 36, 38)))
+put("textures/item/echo_sapling.png", texture("heart", (70, 130, 110), (42, 84, 68)))
+put("textures/block/echo_sapling.png", texture("heart", (70, 130, 110), (42, 84, 68)))
+
+for block, tex in (("echo_planks", "echo_planks"), ("echo_leaves", "echo_leaves"), ("echo_soil", "echo_soil")):
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": f"deeperdarker:block/{tex}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block, parent in (("echo_stairs", "stairs"), ("echo_slab", "slab")):
+    put(f"models/block/{block}.json", dump({
+        "parent": f"minecraft:block/{parent}",
+        "textures": {"bottom": "deeperdarker:block/echo_planks", "side": "deeperdarker:block/echo_planks", "top": "deeperdarker:block/echo_planks"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for suffix, tmpl in (("post", "fence_post"), ("side", "fence_side"), ("side_tall", "fence_side")):
+    put(f"models/block/echo_fence_{suffix}.json", dump({
+        "parent": f"minecraft:block/{tmpl}",
+        "textures": {"texture": "deeperdarker:block/echo_planks", "particle": "deeperdarker:block/echo_planks"},
+    }))
+put("blockstates/echo_fence.json", dump({"multipart": [
+    {"apply": {"model": "deeperdarker:block/echo_fence_post"}},
+    {"apply": {"model": "deeperdarker:block/echo_fence_side", "uvlock": True, "y": 90}, "when": {"east": "true"}},
+    {"apply": {"model": "deeperdarker:block/echo_fence_side", "uvlock": True, "y": 180}, "when": {"south": "true"}},
+    {"apply": {"model": "deeperdarker:block/echo_fence_side", "uvlock": True, "y": 270}, "when": {"west": "true"}},
+    {"apply": {"model": "deeperdarker:block/echo_fence_side", "uvlock": True}, "when": {"north": "true"}},
+]}))
+put("models/item/echo_fence.json", dump({"parent": "deeperdarker:block/echo_fence_post"}))
+put("items/echo_fence.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/echo_fence"}}))
+
+for block in ("echo_fence_gate", "echo_door", "echo_trapdoor", "echo_button", "echo_pressure_plate"):
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": "deeperdarker:block/echo_planks"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in ("echo_sign", "echo_hanging_sign"):
+    put(f"models/block/{block}.json", dump({
+        "textures": {"particle": "deeperdarker:block/echo_planks"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({
+        "parent": "minecraft:item/generated",
+        "textures": {"layer0": "deeperdarker:block/echo_planks"},
+    }))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+for block, model in (("echo_wall_sign", "echo_sign"), ("echo_wall_hanging_sign", "echo_hanging_sign")):
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{model}"}}}))
+
+put("models/block/echo_sapling.json", dump({
+    "parent": "minecraft:block/cross",
+    "textures": {"cross": "deeperdarker:block/echo_sapling"},
+}))
+put("blockstates/echo_sapling.json", dump({"variants": {"": {"model": "deeperdarker:block/echo_sapling"}}}))
+put("models/item/echo_sapling.json", dump({"parent": "deeperdarker:block/echo_sapling"}))
+put("items/echo_sapling.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/echo_sapling"}}))
+put("models/block/potted_echo_sapling.json", dump({
+    "parent": "minecraft:block/flower_pot_cross",
+    "textures": {"plant": "deeperdarker:block/echo_sapling"},
+}))
+put("blockstates/potted_echo_sapling.json", dump({"variants": {"": {"model": "deeperdarker:block/potted_echo_sapling"}}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

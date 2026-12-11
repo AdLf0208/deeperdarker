@@ -7,8 +7,8 @@ Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.0` |
-| package | `deeperdarker.hmod` 0.1.2 (slice 3; see the slice-3 section below) · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.3` |
+| package | `deeperdarker.hmod` 0.1.3 (slice 4, 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74`, 528 entries; see the slice-4 section below) · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -74,8 +74,9 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | otherside_portal block + heart_of_the_deep item | **tested** — portal formed in game (phase 2), broken-frame differential (phase 3) |
 | sculk stone line used by the temple (sculk_stone, cobbled/polished, bricks, tiles, smooth, cut, chiseled, tile stairs/slab, smooth stairs/slab/wall, cut wall, 4 sculk ores, sculk_gleam, sculk vines/tendrils + plants, ancient_vase, crystallized_amber) | **tested** (slice 2) — declarations + self-drop loot + generated art; temple templates place them; polished/bricks/tiles + gleam_gel_block recipes crafted in game (phase 6). Ore/vine/vase loot is simplified self-drop (jar: silk-touch-or-raw alternatives for ores, match-tool pools for vase/amber) |
 | gleam_gel item + gleam_gel_block | **tested** (slice 2) — 3×3 recipe crafted 1 block from 9 gel in game. (The brief's `gleam_gel_bricks` id does not exist in the jar — 0 hits measured; the real ids are these.) |
-| remaining ~120 blocks (bloom/echo wood sets, other wood/stone families, signs, jaw, transmitters, geyser, warden gear blocks…) | not ported |
-| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes and the 4 slice-2 shaped recipes proved in game; the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred) |
+| echo wood set (echo_log slice 3 + echo_wood, stripped_echo_log/wood, echo_planks, stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign+wall/hanging+wall signs, echo_leaves, echo_sapling, potted_echo_sapling, echo_soil) | **tested** (slice 4) — declarations + self-drop loot (potted/wall-sign forms drop their jar pools/items) + generated art; planks crafted from 1 log, stairs/wood/stripped_wood shaped crafts, leaves/sapling/soil placed+readback, axe strip log→stripped in game. Leaves/door loot simplified (see slice-4 section) |
+| remaining ~100 blocks (bloom wood set, other wood/stone families, jaw, transmitters, geyser, warden gear blocks…) | not ported |
+| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes and the 13 slice-4 echo-wood recipes (planks/stairs/wood/stripped-wood crafted in game; slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign/hanging_sign carried, not separately crafted); the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred); the echo boat/chest-boat recipes are not carried (no boat entity/block carried yet) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
 | block entities (amber, pot, jaw, transmitter, signs) | not ported (need BE parts; later slice) |
@@ -347,18 +348,117 @@ rows unchanged: natural generation
 `blocked(no-entity-type-registration)`, vase pots
 `blocked(no-ancient-vase-block-entity)`.
 
+## Slice 4 — echo wood set around echo_log (0.1.3)
+
+**Changelog 0.1.3.** The echo wood set is carried around the
+slice-3 `echo_log`: 20 new block declarations (`echo_wood`,
+`stripped_echo_log`, `stripped_echo_wood`, `echo_planks`, `echo_stairs`,
+`echo_slab`, `echo_fence`, `echo_fence_gate`, `echo_door`,
+`echo_trapdoor`, `echo_button`, `echo_pressure_plate`, `echo_sign` +
+`echo_wall_sign`, `echo_hanging_sign` + `echo_wall_hanging_sign`,
+`echo_leaves`, `echo_sapling`, `potted_echo_sapling`, `echo_soil`),
+the jar's 13 shaped recipes for them, the `deeperdarker:echo_logs`
+tag (echo_log/echo_wood/stripped_echo_log/stripped_echo_wood) and the
+mineable/axe tag, self-drop loot per block, and generated art. A
+native axe-strip rule maps `echo_log` → `stripped_echo_log` and
+`echo_wood` → `stripped_echo_wood` (pure `strip_target` in
+`runtime.rs`, census-tested).
+
+**Inventory first (measured on the 1.4.1 jar).** The jar ships 21
+`echo_*` blockstates (149 blockstates in total): the 20 above plus
+`echo_log` (declared in slice 3). Recipes carried are the jar's
+`echo_planks` (shapeless, `#deeperdarker:echo_logs` → 4 planks),
+`echo_wood` and `stripped_echo_wood` (2×2 of logs → 3),
+`echo_stairs`, `echo_slab`, `echo_fence`, `echo_fence_gate`,
+`echo_door`, `echo_trapdoor`, `echo_button`, `echo_pressure_plate`,
+`echo_sign`, `echo_hanging_sign` — patterns/results verified verbatim
+against the jar by `tools/verify_echo.py`. The jar's `echo_boat` /
+`echo_chest_boat` recipes are **not** carried (no boat block/entity in
+this port yet) and are recorded in the coverage table.
+
+**Carry shape + schema validation.** `tools/carry_echo.py`
+(reproducible, `--check` green: 90 files) validates every declaration
+against the pin before writing: templates must be vanilla blocks in
+the prepared 26.3 facts, declarations emit only `template`, `item`,
+`wall_block` and `properties`, and **no `sounds` field is emitted at
+all** — slice 3's crash (`sounds minecraft:wood is not a block`)
+proved the pin wants a block id there, and the oak/soul-soil
+templates already supply wood/soil sounds, so the field is omitted
+rather than guessed. Templates: oak wood/log/planks family for the
+wood set, oak leaves/sapling/potted sapling for the plant forms,
+soul soil for `echo_soil`; wall-sign/potted forms set `"item": false`
+and the standing/hanging signs name their wall form via `wall_block`.
+Loot is simplified self-drop (singular 26.3 `condition`, slices 1–3
+precedent); `potted_echo_sapling` keeps its two-pool jar shape
+(flower pot + sapling) and wall signs drop their standing form's
+item, as vanilla's do. Generated art: `tools/gen_assets.py --check`
+green (284 files total); jar-derived asset bytes **0**.
+`tools/verify_echo.py` independently re-measures the carry against
+the jar (20 blocks declared with pin-valid templates and no
+`sounds`, 13 recipes pattern-equal to the jar, every
+ingredient/output declared or vanilla, every block's loot names a
+declared item, echo_logs/mineable-axe tags match the jar) — exit 0.
+
+**TDD.** Red first (`unit-red-echowood.log`, exit 101): the
+`strip_target` census tests fail to compile against the pre-slice
+runtime (`strip_target` not found, 15 errors). Green after the carry:
+**13/13** unit tests (11 prior + `echo_wood_census_matches_the_jar_inventory`
++ `axe_strip_mapping_matches_the_jar_wood_pairing`), clippy
+`-D warnings` clean, fmt clean, carry/gen/verify checks green,
+package built twice byte-identical, `check` + `fits` green (ladder
+`check-0.1.3.log`, `CHECK_EXIT:0`). Package **0.1.3**: 299,111 B,
+SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74`
+(528 entries). Scoped `BUILD_LOCAL=1` for the unit/package/check/fits
+ladder only; game legs via launcher-game with it unset.
+
+**In game (slot-leased launcher legs).**
+- Main (`e2e-main-0.1.3.log`, PASS + EXIT:0): slice-1/2/3 legs green
+  in the same run (portal formed, broken frame refused, gloomslate +
+  sculk recipes, temple placed gleam 0 → ≥5, 6 temple chests rolled
+  39 stacks in the carried union). Echo set: `echo_planks` crafted
+  from 1 `echo_log` (result slot `deeperdarker:echo_planks 4`, log
+  1 → 0 parsed); `echo_leaves` placed/readback
+  `deeperdarker:echo_leaves[distance=7,persistent=false,waterlogged=false]`,
+  `echo_sapling[stage=0]`, `echo_soil`; shaped crafts `echo_stairs 4`
+  (planks 10 → 4), `echo_wood 3` (echo_log 4 → 0), `stripped_echo_wood 3`
+  (stripped_echo_log 4 → 0); axe interact strips a placed
+  `echo_log[axis=y]` to `stripped_echo_log[axis=y]` (`changed:true`).
+- Control (`e2e-control-0.1.3.log`, PASS + EXIT:0):
+  `give deeperdarker:echo_planks` answered
+  `{"error":"unknown item deeperdarker:echo_planks"}` on the unmodded
+  shared game (heart/soul_dust likewise refused, temple refused,
+  gleam 0).
+- SELFTEST=echowood (`e2e-selftest-echowood-0.1.3.log`, FAIL +
+  EXIT:1): asserting the planks count unchanged fails against the
+  real 0 → 4 craft — the inversion guard on the planks assertion.
+- No screenshot/visual claim is made (headless legs, no rendered
+  output to inspect).
+
+Deviations: leaves loot is simplified self-drop (the jar's
+shears/silk-touch/fortune chance pools are not carried) and door loot
+drops unconditionally (the jar's half condition is not modelled);
+both simplify to "the block drops itself", recorded here rather than
+silently. Leaves decay/flammability ride the oak_leaves template's
+defaults — no pin field carries them separately. Standing blocked
+rows unchanged: natural generation
+`blocked(dimension-otherside-code-job)`, mobs
+`blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`.
+
 ## Next slice
 
-Carry the echo wood set the now-declared `echo_log` belongs to — from
-the coverage table's "remaining ~120 blocks (bloom/echo wood sets…)"
-row: `echo_wood`, `stripped_echo_log`, `stripped_echo_wood`,
-`echo_planks` (stairs/slab/fence/fence_gate/door/trapdoor/button/
-pressure_plate/sign/hanging_sign), `echo_leaves`, `echo_sapling`,
-`echo_soil` blocks with generated art, the shaped/stonecutting recipes
-the jar declares for them, and the mineable/axe tags. It fits the
-`content`/`deep` tier as a data carry (oak_log/oak_planks templates,
-no new code), and `echo_log` is already registered. In-game assertion:
-craft `echo_planks` from 1 `echo_log` at a crafting table via
-`ctl screen` (result slot reads `deeperdarker:echo_planks 4`, log
-count 1 → 0), place and read back `echo_leaves`, control refusing
-`deeperdarker:echo_planks`, SELFTEST inverting the planks count.
+Carry the bloom wood set the same way — from the coverage table's
+"remaining ~100 blocks (bloom wood set, …)" row: the jar's bloom
+family is `blooming_stem` (the log analogue) + `bloom_planks` with
+stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/
+sign+wall/hanging+wall signs, `stripped_blooming_stem`,
+`blooming_moss_block` and `potted_blooming_stem` (18 bloom
+blockstates measured in the jar). It fits the `content`/`deep` tier
+as a data carry (oak templates, no new code beyond the axe-strip
+pair for blooming_stem if the jar declares one), with the jar's
+bloom recipes and tags. In-game assertion: craft `bloom_planks`
+from 1 `blooming_stem` via `ctl screen` (result slot
+`deeperdarker:bloom_planks 4`, stem count 1 → 0), place and read
+back `bloom_stairs` (or `blooming_moss_block`), control refusing
+`deeperdarker:bloom_planks`, SELFTEST inverting the planks count.
