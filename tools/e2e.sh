@@ -48,6 +48,11 @@
 #      template); shaped craft bloom_stairs (6 planks -> 4); an iron
 #      axe strips a placed blooming_stem to stripped_blooming_stem.
 #      SELFTEST=bloomwood inverts the planks-count assertion (FAIL/1).
+#   4f. slice 6 dressed stone: craft 4 gloomslate_tiles from 4
+#      gloomslate_bricks (result slot parsed, bricks 4 -> 0);
+#      polished_gloomslate_slab shaped craft (3 -> 6) and
+#      setblock/readback of polished_gloomslate_slab.
+#      SELFTEST=dressedstone inverts the tiles-count assertion (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -216,6 +221,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:bloom_planks 1)
     [ "$n" = 0 ] || fail "control game delivered bloom_planks (count $n)"
+    reply=$(ctl give deeperdarker:gloomslate_tiles 1 2>&1 || true)
+    echo "  give gloomslate-tiles reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:gloomslate_tiles" ;;
+    esac
+    n=$(wait_item deeperdarker:gloomslate_tiles 1)
+    [ "$n" = 0 ] || fail "control game delivered gloomslate_tiles (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -500,6 +512,52 @@ case "$blk" in
     *) fail "axe did not strip the placed blooming_stem (reads $blk)" ;;
 esac
 
+echo "== 4f. dressed stone: craft gloomslate_tiles from bricks, polished slab craft + readback =="
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the dressed-stone phase"
+ctl give deeperdarker:gloomslate_bricks 4 >/dev/null
+[ "$(wait_item deeperdarker:gloomslate_bricks 1)" -ge 1 ] || fail "gloomslate_bricks never reached the inventory"
+bricks_before=$(count_item deeperdarker:gloomslate_bricks)
+tiles_before=$(count_item deeperdarker:gloomslate_tiles)
+echo "  gloomslate_bricks before: $bricks_before; gloomslate_tiles before: $tiles_before"
+# Fill exactly the 2x2 the recipe declares from a clean brick count:
+# give 4 may stack onto leftovers, so consume 4 via the grid and
+# assert the drop is exactly 4.
+fill_grid deeperdarker:gloomslate_bricks 100 101 103 104
+ctl wait 10 >/dev/null
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:gloomslate_tiles 4" ] || fail "4 gloomslate_bricks did not give deeperdarker:gloomslate_tiles 4"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+bricks_after=$(count_item deeperdarker:gloomslate_bricks)
+tiles_after=$(count_item deeperdarker:gloomslate_tiles)
+echo "  gloomslate_bricks: $bricks_before -> $bricks_after; gloomslate_tiles: $tiles_before -> $tiles_after"
+if [ "$SELFTEST" = dressedstone ]; then
+    [ "$tiles_after" = "$tiles_before" ] || fail "selftest: gloomslate_tiles asserted unchanged but count went $tiles_before -> $tiles_after"
+fi
+[ "$bricks_after" -eq $((bricks_before - 4)) ] || fail "the tiles recipe did not consume exactly 4 gloomslate_bricks ($bricks_before -> $bricks_after)"
+[ "$tiles_after" -eq $((tiles_before + 4)) ] || fail "the tiles recipe did not add 4 gloomslate_tiles ($tiles_before -> $tiles_after)"
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+
+craft_once deeperdarker:polished_gloomslate 3 "deeperdarker:polished_gloomslate_slab 6" 3 100 101 102
+
+ctl setblock 104 200 103 deeperdarker:polished_gloomslate_slab >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 104 200 103 2>/dev/null || true)
+echo "  readback polished_gloomslate_slab at 104 200 103: $blk"
+case "$blk" in
+    *deeperdarker:polished_gloomslate_slab*) ;;
+    *) fail "placed polished_gloomslate_slab did not read back: $blk" ;;
+esac
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -635,5 +693,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

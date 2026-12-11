@@ -7,8 +7,8 @@ Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.4` |
-| package | `deeperdarker.hmod` 0.1.4 (slice 5, 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2`, 651 entries; see the slice-5 section below) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.5` |
+| package | `deeperdarker.hmod` 0.1.5 (slice 6, 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac`, 922 entries; see the slice-6 section below) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -76,8 +76,9 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | gleam_gel item + gleam_gel_block | **tested** (slice 2) — 3×3 recipe crafted 1 block from 9 gel in game. (The brief's `gleam_gel_bricks` id does not exist in the jar — 0 hits measured; the real ids are these.) |
 | echo wood set (echo_log slice 3 + echo_wood, stripped_echo_log/wood, echo_planks, stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign+wall/hanging+wall signs, echo_leaves, echo_sapling, potted_echo_sapling, echo_soil) | **tested** (slice 4) — declarations + self-drop loot (potted/wall-sign forms drop their jar pools/items) + generated art; planks crafted from 1 log, stairs/wood/stripped_wood shaped crafts, leaves/sapling/soil placed+readback, axe strip log→stripped in game. Leaves/door loot simplified (see slice-4 section) |
 | bloom wood set (blooming_stem, stripped_blooming_stem, bloom_planks + stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign+wall/hanging+wall signs, blooming_moss_block, blooming_sculk_stone, potted_blooming_stem) | **tested** (slice 5) — declarations + self-drop loot (potted drops pot+stem, wall signs drop standing) + generated art; stem properties ride the mushroom_stem template's six pipe booleans; planks crafted from 1 stem, stairs shaped craft, moss/sculk/stem placed+readback, axe strip stem→stripped in game. Blooming_sculk_stone loot simplified (see slice-5 section) |
-| remaining 80 blocks (150 jar blockstates − 70 declared, measured slice 5: gloomslate dressed/ore variants, sculk grime/jaw, glowing plants, gloomy geyser/grass, lite blocks, soundproof glass…) | not ported |
-| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes and the 11 slice-5 bloom recipes (planks+stairs crafted in game; the rest of each wood family carried, not separately crafted); the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet) |
+| gloomslate dressed-stone family (gloomslate/cobbled/polished/brick stairs/slab/wall + brick fence, cut/smooth/tiles bases + variants, chiseled; 26 new blocks) | **tested** (slice 6) — declarations + self-drop loot + generated art; 25 shaped + 46 stonecutting + 2 smelting recipes carried (stonecutting loader verdict in the slice-6 section); tiles crafted from bricks and polished slab crafted/placed in game. Slab loot half-condition simplified (see slice-6 section) |
+| remaining 53 blocks (149 jar blockstate files − 96 declared, measured slice 6: gloomslate ores/enriched/light/pot, sculk grime/jaw and remaining sculk variants, glowing plants, gloomy geyser/grass, lite blocks, soundproof glass…) | not ported |
+| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes and the 73 slice-6 dressed-stone recipes (tiles + polished slab crafted in game; the rest of each family carried, not separately crafted); the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family are not carried (other mods' machine types) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
 | block entities (amber, pot, jaw, transmitter, signs) | not ported (need BE parts; later slice) |
@@ -539,18 +540,134 @@ boats `blocked(no-entity-type-registration)`, vase pots
 `blocked(no-ancient-vase-block-entity)`, catalysis book entry
 `blocked(deeperdarker:catalysis)`.
 
+## Slice 6 — gloomslate dressed-stone family (0.1.5)
+
+**Changelog 0.1.5.** The gloomslate dressed-stone family is carried:
+26 new block declarations (the `gloomslate`/`cobbled_gloomslate`/
+`polished_gloomslate` stairs/slab/wall forms, the
+`gloomslate_brick_*` stairs/slab/wall/fence forms, `cut_gloomslate`,
+`smooth_gloomslate` and `gloomslate_tiles` with their
+stairs/slab/wall variants, and `chiseled_gloomslate`), the jar's
+73 recipes for them (25 shaped, 46 stonecutting, 2 smelting),
+self-drop loot, the mineable/pickaxe tag merge, and generated art.
+No new code: the four undecorated bases were declared in slice 1,
+and this slice adds their variant forms plus the three derived
+bases (cut from smooth, smooth smelted from gloomslate, tiles from
+bricks) and chiseled (two brick slabs).
+
+**Inventory first (measured on the 1.4.1 jar).** 41 gloomslate
+blockstates in total; 4 were already declared (slice 1), leaving
+37: this slice's 26 dressed forms plus 11 deferred (8 ores,
+`enriched_gloomslate_bricks`, `gloomslate_light`, `gloomslate_pot`).
+Recipes re-derived from the jar by `tools/verify_dressed.py`:
+69 top-level recipes output a new dressed block (25 shaped,
+43 stonecutting, 1 smelting — `smooth_gloomslate` from smelting
+`gloomslate`), plus 4 completing the bases (stonecutting
+`polished_gloomslate` from cobbled, `gloomslate_bricks` from
+cobbled/polished, and the smelting `gloomslate` from cobbled leg
+the smooth chain needs) = 73 carried. The jar's 57 Mekanism/Create
+compatibility crushing/enriching recipes for this family are not
+carried (other mods' machine types; recorded per-recipe verdict
+below).
+
+**Stonecutting verdict (verified before counting).** The pin loader
+accepts `minecraft:stonecutting` in a package: the prepared 26.3
+vanilla data ships the plain-string form
+(`data/minecraft/recipe/andesite_slab_from_andesite_stonecutting.json`:
+`{"type":"minecraft:stonecutting","ingredient":"minecraft:andesite",...}`),
+and the pin registers that type in its crafting loader and
+stonecutter station parse (`crates/horizon-client/src/crafting.rs`
+`minecraft:stonecutting`, `stations.rs` Stonecutting). All 46
+stonecutting recipes are therefore carried in that exact shape
+(plain-string ingredient, result id/count). Smelting likewise
+(2 recipes, vanilla 26.3 shape, 200t). Per-recipe verdicts:
+25 shaped **carried**, 46 stonecutting **carried**, 2 smelting
+**carried**, 57 compatibility crushing/enriching **not carried**
+(`mekanism:crushing`/`mekanism:enriching`/`create:crushing` types
+belong to mods this port does not carry).
+
+**Carry shape + schema validation.** `tools/carry_dressed.py`
+(reproducible, `--check` green: 127 files) validates every
+declaration against the pin before writing: templates must be
+vanilla blocks in the prepared 26.3 facts with an item, and **no
+`sounds` field is emitted** (slice-3 lesson). Templates: the
+`minecraft:deepslate_brick_*` stairs/slab/wall family for every
+variant form, `minecraft:nether_brick_fence` for the brick fence
+(there is no `minecraft:brick_fence` at the pin — checked in the
+facts), and `minecraft:deepslate` for the cut/smooth/tiles/chiseled
+bases (the slice-2 sculk-base precedent). Loot is simplified
+self-drop (singular 26.3 `condition`, slices 1–5 precedent).
+Generated art: `tools/gen_assets.py --check` green (501 files
+total); jar-derived asset bytes **0**. Carried jar *data* = the 73
+recipe files transformed to the 26.3 shape (15,884 B of jar recipe
+source; patterns/results/counts verbatim, ingredients flattened to
+plain strings) plus the 26 lang names; the jar's 59,818 B of
+dressed blockstate JSON was measured, not carried.
+`tools/verify_dressed.py` independently re-derives the recipe
+census from the jar (25 shaped + 46 stonecutting + 2 smelting),
+checks every block declared with a pin-valid template and no
+`sounds`, every recipe pattern-equal to the jar, every
+ingredient/output declared or vanilla, and every loot table a
+self-drop — exit 0. Early load smoke: the modded game launch in
+the main leg (below) loaded all 26 declarations with no crash —
+the schema validation held before first load.
+
+**TDD.** Red first (`unit-red-dressedstone.log`, exit 101): the
+census test references `DRESSED_NEW_BLOCK_IDS` etc., not found in
+the pre-slice runtime (15 errors). Green after the carry:
+**15/15** unit tests (14 prior + `dressed_stone_census_matches_the_jar_inventory`),
+clippy `-D warnings` clean, fmt clean, all carry/gen/verify checks
+green, package built twice byte-identical, `check` + `fits` green
+(ladder `check-0.1.5.log`, `CHECK_EXIT:0`). Package **0.1.5**:
+418,751 B, SHA-256
+`c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac`
+(922 entries). Scoped `BUILD_LOCAL=1` for the unit/package/check/fits
+ladder only; game legs via launcher-game with it unset.
+
+**In game (slot-leased launcher legs).**
+- Main (`e2e-main-0.1.5.log`, PASS + EXIT:0): slice-1-5 legs green
+  in the same run (portal, broken frame, gloomslate/sculk/echo/
+  bloom recipes, temple gleam 0 -> 8, 45 chest-loot stacks).
+  Dressed set: `gloomslate_tiles` crafted from 4 `gloomslate_bricks`
+  (result slot `deeperdarker:gloomslate_tiles 4`, bricks 4 -> 0,
+  tiles 0 -> 4 parsed); shaped craft `polished_gloomslate_slab 6`
+  (polished 7 -> 4, slab 0 -> 6); placed/readback
+  `deeperdarker:polished_gloomslate_slab[type=bottom,waterlogged=false]`
+  at 104 200 103.
+- Control (`e2e-control-0.1.5.log`, PASS + EXIT:0): unmodded game —
+  `give deeperdarker:gloomslate_tiles` answered
+  `{"error":"unknown item deeperdarker:gloomslate_tiles"}`.
+- SELFTEST=dressedstone (`e2e-selftest-dressedstone-0.1.5.log`,
+  FAIL + EXIT:1): asserting the tiles count unchanged fails against
+  the real 0 -> 4 craft.
+- No screenshot/visual claim is made (headless legs).
+
+Deviations: slab loot is simplified self-drop (the jar's
+half-state loot condition — a double slab drops one — is not
+modelled, slice-4/5 door/slab precedent); the 57 compatibility
+crushing/enriching recipes are not carried (their machine types
+belong to Mekanism/Create, absent here); wall/fence connector
+visuals ride the generated multipart models like slices 2/4.
+Standing blocked rows unchanged: natural generation
+`blocked(dimension-otherside-code-job)`, mobs and boats
+`blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`.
+
 ## Next slice
 
-Carry the gloomslate dressed-stone family the same way — from the
-coverage table's "remaining 80 blocks" row (150 jar blockstates − 70
-declared, measured slice 5): `cut_gloomslate`, `smooth_gloomslate`,
-`gloomslate_tiles`, `chiseled_gloomslate` and their
-stairs/slab/wall variants plus the cobbled/polished/brick variant
-forms (~25 blocks; exact set measured from the jar at slice start).
-It fits the `content`/`deep` tier as a data carry like slices 4–5
-(stone templates, jar shaped + stonecutting recipes, no new code).
-In-game assertion: craft `deeperdarker:gloomslate_tiles 4` from 4
-`gloomslate_bricks` via `ctl screen` (result slot parsed, bricks
-4 -> 0), place/readback a `polished_gloomslate_slab`, control
-refusing `deeperdarker:gloomslate_tiles`, SELFTEST inverting the
-tiles count to FAIL/EXIT:1.
+Carry the remaining gloomslate ore line the same way — from the
+coverage table's "remaining 53 blocks" row (149 jar blockstate
+files − 96 declared, measured slice 6): the 8 `gloomslate_*_ore`
+blocks (coal, copper, gold, iron, lapis, redstone, diamond),
+`enriched_gloomslate_bricks`, `gloomslate_light` (shaped recipe
+with `sculk_gleam` already exists in the jar) and `gloomslate_pot`
+(its recipe type is the custom `deeperdarker:gloomslate_pot_recipe`
+— verify against the pin loader first; if uncarryable, record it
+per-recipe and carry the block). It fits `content`/`deep` as a data
+carry like slices 4–6 (stone/ore templates, jar smelting/blasting
+recipes). In-game assertion: smelt/blast one ore to its vanilla
+drop via `ctl` (parsed result), craft `gloomslate_light 1` from 4
+`gloomslate` + 1 `sculk_gleam` via `ctl screen`, place/readback a
+`gloomslate_*_ore`, control refusing `deeperdarker:gloomslate_light`,
+SELFTEST inverting the light count to FAIL/EXIT:1.

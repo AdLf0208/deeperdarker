@@ -579,6 +579,130 @@ pub const BLOOM_STEMS_TAG_IDS: &[&str] = &[
 pub const BLOOM_BOAT_ITEM_IDS: &[&str] =
     &["deeperdarker:bloom_boat", "deeperdarker:bloom_chest_boat"];
 
+/// New blocks declared this slice (the gloomslate dressed-stone
+/// family): 26 blockstates measured from the jar — the
+/// gloomslate/cobbled/polished/brick variant forms plus the
+/// cut/smooth/tiles/chiseled bases and their stairs/slab/wall
+/// variants. The four undecorated bases (gloomslate,
+/// cobbled_gloomslate, polished_gloomslate, gloomslate_bricks) were
+/// declared in slice 1.
+pub const DRESSED_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:gloomslate_slab",
+    "deeperdarker:gloomslate_stairs",
+    "deeperdarker:gloomslate_wall",
+    "deeperdarker:cobbled_gloomslate_slab",
+    "deeperdarker:cobbled_gloomslate_stairs",
+    "deeperdarker:cobbled_gloomslate_wall",
+    "deeperdarker:polished_gloomslate_slab",
+    "deeperdarker:polished_gloomslate_stairs",
+    "deeperdarker:polished_gloomslate_wall",
+    "deeperdarker:gloomslate_brick_slab",
+    "deeperdarker:gloomslate_brick_stairs",
+    "deeperdarker:gloomslate_brick_wall",
+    "deeperdarker:gloomslate_brick_fence",
+    "deeperdarker:cut_gloomslate",
+    "deeperdarker:cut_gloomslate_slab",
+    "deeperdarker:cut_gloomslate_stairs",
+    "deeperdarker:cut_gloomslate_wall",
+    "deeperdarker:smooth_gloomslate",
+    "deeperdarker:smooth_gloomslate_slab",
+    "deeperdarker:smooth_gloomslate_stairs",
+    "deeperdarker:smooth_gloomslate_wall",
+    "deeperdarker:gloomslate_tiles",
+    "deeperdarker:gloomslate_tile_slab",
+    "deeperdarker:gloomslate_tile_stairs",
+    "deeperdarker:gloomslate_tile_wall",
+    "deeperdarker:chiseled_gloomslate",
+];
+
+/// The 25 shaped dressed-stone recipes carried from the jar, by
+/// output id (the file name is the output id for each).
+pub const DRESSED_SHAPED_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:chiseled_gloomslate",
+    "deeperdarker:cobbled_gloomslate_slab",
+    "deeperdarker:cobbled_gloomslate_stairs",
+    "deeperdarker:cobbled_gloomslate_wall",
+    "deeperdarker:cut_gloomslate",
+    "deeperdarker:cut_gloomslate_slab",
+    "deeperdarker:cut_gloomslate_stairs",
+    "deeperdarker:cut_gloomslate_wall",
+    "deeperdarker:gloomslate_brick_fence",
+    "deeperdarker:gloomslate_brick_slab",
+    "deeperdarker:gloomslate_brick_stairs",
+    "deeperdarker:gloomslate_brick_wall",
+    "deeperdarker:gloomslate_slab",
+    "deeperdarker:gloomslate_stairs",
+    "deeperdarker:gloomslate_tile_slab",
+    "deeperdarker:gloomslate_tile_stairs",
+    "deeperdarker:gloomslate_tile_wall",
+    "deeperdarker:gloomslate_tiles",
+    "deeperdarker:gloomslate_wall",
+    "deeperdarker:polished_gloomslate_slab",
+    "deeperdarker:polished_gloomslate_stairs",
+    "deeperdarker:polished_gloomslate_wall",
+    "deeperdarker:smooth_gloomslate_slab",
+    "deeperdarker:smooth_gloomslate_stairs",
+    "deeperdarker:smooth_gloomslate_wall",
+];
+
+/// The 46 stonecutting recipes carried from the jar (43 outputting
+/// new dressed blocks, 3 completing the polished/bricks bases), by
+/// recipe id. The pin loader registers `minecraft:stonecutting`
+/// with a plain-string ingredient (prepared 26.3 vanilla shape).
+pub const DRESSED_STONECUTTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:chiseled_gloomslate_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:chiseled_gloomslate_from_gloomslate_bricks_stonecutting",
+    "deeperdarker:cobbled_gloomslate_slab_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:cobbled_gloomslate_stairs_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:cobbled_gloomslate_wall_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:cut_gloomslate_slab_from_cut_gloomslate_stonecutting",
+    "deeperdarker:cut_gloomslate_slab_from_smooth_gloomslate_stonecutting",
+    "deeperdarker:cut_gloomslate_stairs_from_cut_gloomslate_stonecutting",
+    "deeperdarker:cut_gloomslate_stairs_from_smooth_gloomslate_stonecutting",
+    "deeperdarker:cut_gloomslate_wall_from_cut_gloomslate_stonecutting",
+    "deeperdarker:cut_gloomslate_wall_from_smooth_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_brick_slab_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_brick_slab_from_gloomslate_bricks_stonecutting",
+    "deeperdarker:gloomslate_brick_slab_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_brick_stairs_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_brick_stairs_from_gloomslate_bricks_stonecutting",
+    "deeperdarker:gloomslate_brick_stairs_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_brick_wall_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_brick_wall_from_gloomslate_bricks_stonecutting",
+    "deeperdarker:gloomslate_brick_wall_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_bricks_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_bricks_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_slab_from_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_stairs_from_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tile_slab_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tile_slab_from_gloomslate_tiles_stonecutting",
+    "deeperdarker:gloomslate_tile_slab_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tile_stairs_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tile_stairs_from_gloomslate_tiles_stonecutting",
+    "deeperdarker:gloomslate_tile_stairs_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tile_wall_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tile_wall_from_gloomslate_tiles_stonecutting",
+    "deeperdarker:gloomslate_tile_wall_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tiles_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_tiles_from_polished_gloomslate_stonecutting",
+    "deeperdarker:gloomslate_wall_from_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_slab_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_slab_from_polished_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_stairs_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_stairs_from_polished_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_wall_from_cobbled_gloomslate_stonecutting",
+    "deeperdarker:polished_gloomslate_wall_from_polished_gloomslate_stonecutting",
+    "deeperdarker:smooth_gloomslate_slab_from_smooth_gloomslate_stonecutting",
+    "deeperdarker:smooth_gloomslate_stairs_from_smooth_gloomslate_stonecutting",
+    "deeperdarker:smooth_gloomslate_wall_from_smooth_gloomslate_stonecutting",
+];
+
+/// The 2 smelting recipes carried from the jar: gloomslate from
+/// cobbled (the base leg) and smooth_gloomslate from gloomslate.
+pub const DRESSED_SMELTING_RECIPE_IDS: &[&str] =
+    &["deeperdarker:gloomslate", "deeperdarker:smooth_gloomslate"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -887,6 +1011,57 @@ mod tests {
             assert!(!BLOOM_NEW_BLOCK_IDS.contains(boat), "{boat} is not a block");
         }
         assert_eq!(BLOOM_BOAT_ITEM_IDS.len(), 2);
+    }
+
+    #[test]
+    fn dressed_stone_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 6): 26 new dressed gloomslate
+        // blockstates (gloomslate/cobbled/polished/brick variant forms
+        // plus cut/smooth/tiles/chiseled bases and their variants),
+        // 25 shaped + 46 stonecutting + 2 smelting recipes carried.
+        assert_eq!(DRESSED_NEW_BLOCK_IDS.len(), 26);
+        assert!(DRESSED_NEW_BLOCK_IDS.contains(&"deeperdarker:cut_gloomslate"));
+        assert!(DRESSED_NEW_BLOCK_IDS.contains(&"deeperdarker:smooth_gloomslate"));
+        assert!(DRESSED_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomslate_tiles"));
+        assert!(DRESSED_NEW_BLOCK_IDS.contains(&"deeperdarker:chiseled_gloomslate"));
+        assert!(DRESSED_NEW_BLOCK_IDS.contains(&"deeperdarker:polished_gloomslate_slab"));
+        assert!(DRESSED_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomslate_brick_fence"));
+        assert_eq!(DRESSED_SHAPED_RECIPE_IDS.len(), 25);
+        assert_eq!(DRESSED_STONECUTTING_RECIPE_IDS.len(), 46);
+        assert_eq!(
+            DRESSED_SMELTING_RECIPE_IDS,
+            &["deeperdarker:gloomslate", "deeperdarker:smooth_gloomslate"]
+        );
+        // Every recipe output is a declared block: a new dressed block
+        // or a pre-existing base (polished/bricks/gloomslate). The
+        // file name is the output for shaped/smelting, and the output
+        // plus a `_from_..._stonecutting` suffix for stonecutting.
+        let declared: Vec<&str> = DRESSED_NEW_BLOCK_IDS
+            .iter()
+            .copied()
+            .chain([
+                "deeperdarker:polished_gloomslate",
+                "deeperdarker:gloomslate_bricks",
+                "deeperdarker:gloomslate",
+            ])
+            .collect();
+        for recipe in DRESSED_SHAPED_RECIPE_IDS
+            .iter()
+            .chain(DRESSED_SMELTING_RECIPE_IDS)
+        {
+            assert!(declared.contains(recipe), "{recipe} outputs undeclared");
+        }
+        for recipe in DRESSED_STONECUTTING_RECIPE_IDS {
+            let out = recipe.split("_from_").next().expect("stonecutting suffix");
+            assert!(declared.contains(&out), "{recipe} outputs undeclared {out}");
+        }
+        // Disjoint from slices 1-5 declarations.
+        for id in DRESSED_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ECHO_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!BLOOM_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!LOOT_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
     }
 
     #[test]

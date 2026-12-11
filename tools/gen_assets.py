@@ -406,6 +406,122 @@ put("models/block/potted_blooming_stem.json", dump({
 }))
 put("blockstates/potted_blooming_stem.json", dump({"variants": {"": {"model": "deeperdarker:block/potted_blooming_stem"}}}))
 
+# Slice 6: the gloomslate dressed-stone family. Deterministic
+# generated placeholder art, 0 jar-derived bytes. Bases are cube_all;
+# stairs/slab use the slice-2 vanilla parents; walls are the slice-2
+# post/side multipart; the brick fence is the slice-4 fence multipart.
+# Variant textures reuse the family colour logic per block file.
+DRESSED_FAMILIES = {
+    "gloomslate": ("plain", (74, 62, 58), (52, 44, 42)),
+    "cobbled_gloomslate": ("cobbled", (90, 78, 72), (60, 52, 48)),
+    "polished_gloomslate": ("plain", (98, 88, 82), (78, 70, 66)),
+    "gloomslate_bricks": ("bricks", (104, 92, 84), (58, 50, 46)),
+    "cut_gloomslate": ("plain", (108, 98, 92), (80, 72, 68)),
+    "smooth_gloomslate": ("plain", (118, 108, 102), (90, 84, 80)),
+    "gloomslate_tiles": ("bricks", (112, 100, 90), (64, 56, 50)),
+    "chiseled_gloomslate": ("bricks", (100, 90, 84), (66, 58, 54)),
+}
+
+
+def dressed_family(block):
+    for fam in sorted(DRESSED_FAMILIES, key=len, reverse=True):
+        if block == fam or block.startswith(fam + "_"):
+            return fam
+    if block.startswith("gloomslate_brick_"):
+        return "gloomslate_bricks"
+    return "gloomslate"
+
+
+def dressed_texture(block):
+    kind, base, dark = DRESSED_FAMILIES[dressed_family(block)]
+    put(f"textures/block/{block}.png", texture(kind, base, dark))
+
+
+for block in ("cut_gloomslate", "smooth_gloomslate", "gloomslate_tiles",
+              "chiseled_gloomslate"):
+    dressed_texture(block)
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+DRESSED_STAIRS = [
+    "gloomslate_stairs", "cobbled_gloomslate_stairs",
+    "polished_gloomslate_stairs", "gloomslate_brick_stairs",
+    "cut_gloomslate_stairs", "smooth_gloomslate_stairs",
+    "gloomslate_tile_stairs",
+]
+DRESSED_SLABS = [
+    "gloomslate_slab", "cobbled_gloomslate_slab", "polished_gloomslate_slab",
+    "gloomslate_brick_slab", "cut_gloomslate_slab",
+    "smooth_gloomslate_slab", "gloomslate_tile_slab",
+]
+DRESSED_WALLS = [
+    "gloomslate_wall", "cobbled_gloomslate_wall", "polished_gloomslate_wall",
+    "gloomslate_brick_wall", "cut_gloomslate_wall",
+    "smooth_gloomslate_wall", "gloomslate_tile_wall",
+]
+for block in DRESSED_STAIRS:
+    dressed_texture(block)
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/stairs",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in DRESSED_SLABS:
+    dressed_texture(block)
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/slab",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in DRESSED_WALLS:
+    dressed_texture(block)
+    for suffix, tmpl in (("post", "template_wall_post"), ("side", "template_wall_side"), ("side_tall", "template_wall_side_tall")):
+        put(f"models/block/{block}_{suffix}.json", dump({
+            "parent": f"minecraft:block/{tmpl}",
+            "textures": {"wall": f"deeperdarker:block/{block}"},
+        }))
+    put(f"blockstates/{block}.json", dump({"multipart": [
+        {"apply": {"model": f"deeperdarker:block/{block}_post"}, "when": {"up": "true"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 90}, "when": {"east": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 180}, "when": {"south": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 270}, "when": {"west": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True}, "when": {"north": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 90}, "when": {"east": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 180}, "when": {"south": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 270}, "when": {"west": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True}, "when": {"north": "tall"}},
+    ]}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+block = "gloomslate_brick_fence"
+dressed_texture(block)
+for suffix, tmpl in (("post", "fence_post"), ("side", "fence_side"), ("side_tall", "fence_side")):
+    put(f"models/block/{block}_{suffix}.json", dump({
+        "parent": f"minecraft:block/{tmpl}",
+        "textures": {"texture": f"deeperdarker:block/{block}", "particle": f"deeperdarker:block/{block}"},
+    }))
+put(f"blockstates/{block}.json", dump({"multipart": [
+    {"apply": {"model": f"deeperdarker:block/{block}_post"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 90}, "when": {"east": "true"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 180}, "when": {"south": "true"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 270}, "when": {"west": "true"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True}, "when": {"north": "true"}},
+]}))
+put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
+put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))
