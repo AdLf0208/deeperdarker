@@ -13,8 +13,10 @@ Fails (exit 1) if any census item is missing or undeclared:
   ingredient/result, the port ships no such recipe file, and the
   pin crates register no such type;
 - the 8 ore loot tables are the jar alternatives transformed
-  (silk-touch self or raw drop with its set_count), the other
-  three blocks' loot is the recorded self-drop simplification;
+  (silk-touch self or raw drop with its set_count); since slice 11
+  the enriched table is also transformed (slice 7's self-drop
+  simplification superseded once `lite` was declared), and the
+  other two blocks' loot is the recorded self-drop simplification;
 - smelting/blasting forms carried match the prepared 26.3 vanilla
   shapes the pin loader registers.
 """
@@ -96,6 +98,19 @@ def main():
                     errors.append(f"{block}: raw drop lacks apply_bonus: {mods}")
             except (KeyError, IndexError, TypeError, ValueError) as e:
                 errors.append(f"{block}: ore loot shape unparseable: {e} ({loot})")
+        elif block == "enriched_gloomslate_bricks":
+            try:
+                pools = loot["pools"]
+                if len(pools) != 2:
+                    raise ValueError(f"{len(pools)} pools")
+                if [e.get("name") for e in pools[0]["entries"]] != ["deeperdarker:cobbled_gloomslate"]:
+                    raise ValueError(f"pool 0 names {pools[0]['entries']}")
+                e2 = pools[1]["entries"]
+                if e2[0] != {"type": "minecraft:empty", "weight": 4} or \
+                        e2[1].get("name") != "deeperdarker:lite":
+                    raise ValueError(f"pool 1 entries {e2}")
+            except (KeyError, IndexError, TypeError, ValueError) as e:
+                errors.append(f"{block}: transformed loot shape unparseable: {e} ({loot})")
         else:
             names = [e.get("name") for p in loot.get("pools", []) for e in p.get("entries", [])]
             if names != [f"deeperdarker:{block}"]:
@@ -179,7 +194,8 @@ def main():
     print(f"verify_oreline OK: {len(BLOCKS)} blocks, {sum(exp.values())} recipes "
           f"({exp['minecraft:smelting']} smelting, {exp['minecraft:blasting']} blasting, "
           f"{exp['minecraft:crafting_shaped']} shaped), pot recorded-not-carried, "
-          f"8 ore loot tables transformed, 3 recorded self-drops")
+          f"8 ore loot tables transformed, enriched transformed (slice 11), "
+          f"2 recorded self-drops")
     return 0
 
 

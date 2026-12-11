@@ -82,6 +82,16 @@
 #      refuses deeperdarker:glowing_vines on the unmodded game.
 #      SELFTEST=glowingveg inverts the growth-column plant count
 #      (FAIL/1).
+#   4k. slice 11 liteblocks: lite_block and bordered_lite_block
+#      placed/readback parsed; all 3 jar recipes crafted via the
+#      table (4 lite -> 1 lite_block, 1 lite_block -> 4 lite,
+#      4 gloomslate + 1 lite_block -> 1 bordered_lite_block, output
+#      + consumed counts parsed); an enriched_gloomslate_bricks
+#      block mined in survival with an iron pickaxe drops
+#      cobbled_gloomslate (the transformed jar loot; the 1-in-5
+#      lite pool is echoed, not asserted). CONTROL refuses
+#      deeperdarker:lite_block on the unmodded game.
+#      SELFTEST=liteblocks inverts the lite_block count (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -285,6 +295,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:glowing_vines 1)
     [ "$n" = 0 ] || fail "control game delivered glowing_vines (count $n)"
+    reply=$(ctl give deeperdarker:lite_block 1 2>&1 || true)
+    echo "  give lite-block reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:lite_block" ;;
+    esac
+    n=$(wait_item deeperdarker:lite_block 1)
+    [ "$n" = 0 ] || fail "control game delivered lite_block (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -898,6 +915,117 @@ if [ "$SELFTEST" = glowingveg ]; then
 fi
 [ "$plant_cells" -ge 1 ] || fail "growth column shows no glowing_vines_plant after the head grew (head(202)=$below body(203)=$above)"
 
+echo "== 4k. liteblocks: readbacks, all 3 jar recipes crafted, enriched mining loot =="
+probe lite_block 111 200 102 "lite_block"
+probe bordered_lite_block 112 200 102 "bordered_lite_block"
+
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the liteblocks phase"
+
+# lite_block: 2x2 lite -> 1 (craft_once parses output + consumed).
+liteblock_before=$(count_item deeperdarker:lite_block)
+craft_once deeperdarker:lite 4 "deeperdarker:lite_block 1" 4 100 101 103 104
+if [ "$SELFTEST" = liteblocks ]; then
+    [ "$(count_item deeperdarker:lite_block)" = "$liteblock_before" ] || fail "selftest: lite_block asserted unchanged but count went $liteblock_before -> $(count_item deeperdarker:lite_block)"
+fi
+
+# lite: shapeless 1 lite_block -> 4 lite.
+craft_once deeperdarker:lite_block 1 "deeperdarker:lite 4" 1 100
+
+# bordered_lite_block: 4 gloomslate in a cross around 1 lite_block.
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the bordered craft"
+ctl give deeperdarker:gloomslate 4 >/dev/null
+ctl give deeperdarker:lite_block 1 >/dev/null
+[ "$(wait_item deeperdarker:gloomslate 4)" -ge 4 ] || fail "4 gloomslate never reached the inventory"
+[ "$(wait_item deeperdarker:lite_block 1)" -ge 1 ] || fail "1 lite_block never reached the inventory for the bordered craft"
+gloom_before=$(count_item deeperdarker:gloomslate)
+lb_before=$(count_item deeperdarker:lite_block)
+bordered_before=$(count_item deeperdarker:bordered_lite_block)
+echo "  bordered craft before: gloomslate=$gloom_before lite_block=$lb_before bordered=$bordered_before"
+fill_grid deeperdarker:lite_block 104
+fill_grid deeperdarker:gloomslate 101 103 105 107
+ctl wait 10 >/dev/null
+echo "  grid slots: $(ctl screen | jq -c '[.slots[] | select(.slot >= 100 and .slot <= 200) | {slot, item, count}]')"
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:bordered_lite_block 1" ] || fail "the bordered cross (4 gloomslate + 1 lite_block) did not give deeperdarker:bordered_lite_block 1"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+echo "  gloomslate: $gloom_before -> $(count_item deeperdarker:gloomslate); lite_block: $lb_before -> $(count_item deeperdarker:lite_block); bordered: $bordered_before -> $(count_item deeperdarker:bordered_lite_block)"
+[ "$(count_item deeperdarker:gloomslate)" -eq $((gloom_before - 4)) ] || fail "the bordered recipe did not consume its 4 gloomslate"
+[ "$(count_item deeperdarker:lite_block)" -eq $((lb_before - 1)) ] || fail "the bordered recipe did not consume its 1 lite_block"
+[ "$(count_item deeperdarker:bordered_lite_block)" -eq $((bordered_before + 1)) ] || fail "the bordered recipe did not add exactly 1 bordered_lite_block"
+
+# Enriched loot: mine a placed enriched_gloomslate_bricks in survival
+# with an iron pickaxe. The transformed jar table drops
+# cobbled_gloomslate from pool 1 always, and roll pool 2 (weight-4
+# empty / weight-1 lite) only stochastically — assert the guaranteed
+# pool, echo the lite count. The pre-slice-11 self-drop would have
+# delivered enriched_gloomslate_bricks itself here.
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+# Teleport while still creative, then switch to survival for the
+# mine: measured this slice, `ctl tp` in survival answered ok:true
+# but left the player at 100,200,102 (11.7 blocks from the cell).
+reply=$(ctl tp 110 200 103 2>&1 || true)
+echo "  tp beside enriched reply: $reply"
+ctl wait 10 >/dev/null
+echo "  state before survival switch: $(ctl state | jq -c '{pos:.player.position}')"
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+ctl give minecraft:iron_pickaxe 1 >/dev/null
+[ "$(wait_item minecraft:iron_pickaxe 1)" -ge 1 ] || fail "iron_pickaxe never reached the inventory"
+select_item minecraft:iron_pickaxe
+ctl setblock 111 200 103 deeperdarker:enriched_gloomslate_bricks >/dev/null
+ctl wait 10 >/dev/null
+echo "  state before break: $(ctl state | jq -c '{pos:.player.position}')"
+cobbled_before=$(count_item deeperdarker:cobbled_gloomslate)
+reply=$(ctl break 111 200 103 2>&1 || true)
+echo "  break enriched reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 111 200 103 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  enriched cell still stands after first break ($blk); retrying via console tp from the east side"
+        reply=$(ctl command "tp @s 112 200 103" 2>&1 || true)
+        echo "  console tp east reply: $reply"
+        ctl wait 10 >/dev/null
+        echo "  state before retry break: $(ctl state | jq -c '{pos:.player.position}')"
+        reply=$(ctl break 111 200 103 2>&1 || true)
+        echo "  break enriched reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+cobbled_after=$(wait_item deeperdarker:cobbled_gloomslate $((cobbled_before + 1)))
+echo "  enriched mining drops: cobbled_gloomslate $cobbled_before -> $cobbled_after; lite=$(count_item deeperdarker:lite); enriched=$(count_item deeperdarker:enriched_gloomslate_bricks)"
+[ "$cobbled_after" -ge $((cobbled_before + 1)) ] || fail "mined enriched_gloomslate_bricks did not drop cobbled_gloomslate (count $cobbled_before -> $cobbled_after)"
+[ "$(count_item deeperdarker:enriched_gloomslate_bricks)" = 0 ] || fail "mined enriched_gloomslate_bricks dropped itself (the pre-slice-11 self-drop)"
+blk=$(ctl block 111 200 103 2>/dev/null || true)
+echo "  enriched cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "enriched cell did not break to air: $blk" ;;
+esac
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -1033,5 +1161,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

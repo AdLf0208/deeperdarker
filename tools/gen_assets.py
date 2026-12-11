@@ -741,6 +741,36 @@ put("models/item/bloom_berries.json", dump({
     "textures": {"layer0": "deeperdarker:item/bloom_berries"},
 }))
 
+# Slice 11: the lite-block pair. Deterministic generated placeholder
+# art, 0 jar-derived bytes. Both blocks are cube_all in their own
+# textures (the bordered form in the bricks pattern); lite is a
+# plain generated item (the lite_block compression ingredient and
+# the enriched-bricks loot drop).
+put("textures/block/lite_block.png", texture("plain", (110, 200, 195), (64, 150, 145)))
+put("models/block/lite_block.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/lite_block"},
+}))
+put("blockstates/lite_block.json", dump({"variants": {"": {"model": "deeperdarker:block/lite_block"}}}))
+put("models/item/lite_block.json", dump({"parent": "deeperdarker:block/lite_block"}))
+put("items/lite_block.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/lite_block"}}))
+
+put("textures/block/bordered_lite_block.png", texture("bricks", (74, 88, 90), (44, 54, 56)))
+put("models/block/bordered_lite_block.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/bordered_lite_block"},
+}))
+put("blockstates/bordered_lite_block.json", dump({"variants": {"": {"model": "deeperdarker:block/bordered_lite_block"}}}))
+put("models/item/bordered_lite_block.json", dump({"parent": "deeperdarker:block/bordered_lite_block"}))
+put("items/bordered_lite_block.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/bordered_lite_block"}}))
+
+put("textures/item/lite.png", texture("heart", (110, 210, 205), (70, 170, 165)))
+put("items/lite.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/lite"}}))
+put("models/item/lite.json", dump({
+    "parent": "minecraft:item/generated",
+    "textures": {"layer0": "deeperdarker:item/lite"},
+}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

@@ -936,6 +936,40 @@ pub const GLOWINGVEG_RECIPE_IDS: &[&str] = &[];
 /// `climbable` tag — pin surfaces measured in the slice-10 notes.
 pub const GLOWINGVEG_BLOCKED_BEHAVIOURS: &[&str] = &["blocked(no-measured-light-level)"];
 
+/// New blocks declared this slice (the lite-block pair): the 2
+/// blockstates measured from the jar — `lite_block` and
+/// `bordered_lite_block`, both `""`-variant `cube_all` forms on plain
+/// vanilla `Block` registrations (`DDBlocks` declares both as
+/// `DeferredBlock<Block>`; no dedicated lite class exists in the jar).
+pub const LITEBLOCKS_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:lite_block",
+    "deeperdarker:bordered_lite_block",
+];
+
+/// The 1 new item declared this slice: `lite`, the standalone item
+/// the jar registers in `DDItems` as `DeferredItem<Item>` (item model
+/// `minecraft:item/generated`, lang "Lite"). Slice 7 recorded it
+/// undeclared because `enriched_gloomslate_bricks` loot drops it;
+/// declaring it also lets that loot table be carried faithfully.
+pub const LITEBLOCKS_NEW_ITEM_IDS: &[&str] = &["deeperdarker:lite"];
+
+/// The 3 lite recipes carried from the jar, by recipe id: the
+/// 2x2 `lite_block` compression, the shapeless `lite_block` ->
+/// 4 `lite` decompression, and the bordered cross (4 `gloomslate`
+/// around 1 `lite_block`).
+pub const LITEBLOCKS_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:bordered_lite_block",
+    "deeperdarker:lite",
+    "deeperdarker:lite_block",
+];
+
+/// Behaviour verdicts recorded-not-carried this slice: the lite
+/// blocks' light levels live only in the jar's registration code
+/// (no data file carries them and the campaign does not read
+/// bytecode bodies), so the blocks carry their templates' emission
+/// (0) and the levels stay blocked, the slice-10 precedent.
+pub const LITEBLOCKS_BLOCKED_BEHAVIOURS: &[&str] = &["blocked(no-measured-light-level)"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1412,6 +1446,38 @@ mod tests {
             assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!GRIME_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+    }
+
+    #[test]
+    fn liteblocks_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 11): 2 lite blockstates
+        // (`lite_block`, `bordered_lite_block`, both cube_all), the
+        // standalone `lite` item (DDItems DeferredItem<Item>, item
+        // model + lang), and 3 recipes (lite_block 2x2 from lite,
+        // shapeless lite_block -> 4 lite, bordered cross). The lite
+        // blocks' light levels live only in registration code, so
+        // they stay blocked; both blocks are plain vanilla Block
+        // registrations with no dedicated class.
+        assert_eq!(LITEBLOCKS_NEW_BLOCK_IDS.len(), 2);
+        assert!(LITEBLOCKS_NEW_BLOCK_IDS.contains(&"deeperdarker:lite_block"));
+        assert!(LITEBLOCKS_NEW_BLOCK_IDS.contains(&"deeperdarker:bordered_lite_block"));
+        assert_eq!(LITEBLOCKS_NEW_ITEM_IDS, &["deeperdarker:lite"]);
+        assert_eq!(LITEBLOCKS_RECIPE_IDS.len(), 3);
+        assert_eq!(
+            LITEBLOCKS_BLOCKED_BEHAVIOURS,
+            &["blocked(no-measured-light-level)"]
+        );
+        for id in LITEBLOCKS_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!GRIME_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(
+                !GLOWINGVEG_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
         }
     }
 

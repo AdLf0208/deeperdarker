@@ -43,12 +43,11 @@ Loot:
   `"add": false` dropped, integral floats -> ints. The raw second
   alternative (with set_count/apply_bonus ore_drops or
   uniform_bonus_count) is preserved.
-- `enriched_gloomslate_bricks`: simplified self-drop. Deviation:
-  the jar drops `cobbled_gloomslate` plus a 20%-weight `lite`
-  item (weight-4 empty / weight-1 lite pool); `lite` is not
-  declared in this port (it is the `lite_block` family's item,
-  out of this slice), so the jar table cannot be carried
-  faithfully; self-drop follows the slice-2 ore/vase precedent.
+- `enriched_gloomslate_bricks`: slice 7 carried a simplified
+  self-drop because `lite` was undeclared then; slice 11 declares
+  `lite`, so the jar table is now carried transformed (pool 1
+  `cobbled_gloomslate`; pool 2 weight-4 `empty` / weight-1 `lite`).
+  `carry_liteblocks.py` emits the identical bytes for this file.
 - `gloomslate_light`: jar table is already a self-drop
   (`survives_explosion` pool condition); carried in the singular
   26.3 entry-condition shape.
@@ -80,7 +79,7 @@ BLOCKS = {
     "gloomslate_redstone_ore": ("minecraft:deepslate_redstone_ore", "ore"),
     "gloomslate_diamond_ore": ("minecraft:deepslate_diamond_ore", "ore"),
     "gloomslate_emerald_ore": ("minecraft:deepslate_emerald_ore", "ore"),
-    "enriched_gloomslate_bricks": ("minecraft:deepslate_bricks", "self"),
+    "enriched_gloomslate_bricks": ("minecraft:deepslate_bricks", "ore"),
     "gloomslate_light": ("minecraft:glowstone", "self"),
     "gloomslate_pot": ("minecraft:decorated_pot", "self"),
 }
