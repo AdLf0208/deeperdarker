@@ -332,6 +332,80 @@ put("models/block/potted_echo_sapling.json", dump({
 }))
 put("blockstates/potted_echo_sapling.json", dump({"variants": {"": {"model": "deeperdarker:block/potted_echo_sapling"}}}))
 
+# Slice 5: the bloom wood set. Deterministic generated placeholder
+# art, 0 jar-derived bytes. Stems/moss/sculk are cube_all in their own
+# textures (the stem's six pipe properties ride the mushroom_stem
+# template; a single generated cube model stands in for the jar's
+# multipart stem models); stairs/slab/fence use the slice-4 vanilla
+# parents with the planks texture; signs are the particle model.
+put("textures/block/bloom_planks.png", texture("plain", (182, 134, 138), (140, 96, 104)))
+put("textures/block/blooming_stem.png", texture("bricks", (150, 110, 118), (110, 78, 88)))
+put("textures/block/stripped_blooming_stem.png", texture("bricks", (178, 146, 152), (132, 106, 114)))
+put("textures/block/blooming_moss_block.png", texture("cobbled", (96, 146, 96), (64, 104, 70)))
+put("textures/block/blooming_sculk_stone.png", texture("cobbled", (74, 82, 92), (48, 54, 66)))
+
+for block in ("blooming_stem", "stripped_blooming_stem", "bloom_planks",
+              "blooming_moss_block", "blooming_sculk_stone"):
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block, parent in (("bloom_stairs", "stairs"), ("bloom_slab", "slab")):
+    put(f"models/block/{block}.json", dump({
+        "parent": f"minecraft:block/{parent}",
+        "textures": {"bottom": "deeperdarker:block/bloom_planks", "side": "deeperdarker:block/bloom_planks", "top": "deeperdarker:block/bloom_planks"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for suffix, tmpl in (("post", "fence_post"), ("side", "fence_side"), ("side_tall", "fence_side")):
+    put(f"models/block/bloom_fence_{suffix}.json", dump({
+        "parent": f"minecraft:block/{tmpl}",
+        "textures": {"texture": "deeperdarker:block/bloom_planks", "particle": "deeperdarker:block/bloom_planks"},
+    }))
+put("blockstates/bloom_fence.json", dump({"multipart": [
+    {"apply": {"model": "deeperdarker:block/bloom_fence_post"}},
+    {"apply": {"model": "deeperdarker:block/bloom_fence_side", "uvlock": True, "y": 90}, "when": {"east": "true"}},
+    {"apply": {"model": "deeperdarker:block/bloom_fence_side", "uvlock": True, "y": 180}, "when": {"south": "true"}},
+    {"apply": {"model": "deeperdarker:block/bloom_fence_side", "uvlock": True, "y": 270}, "when": {"west": "true"}},
+    {"apply": {"model": "deeperdarker:block/bloom_fence_side", "uvlock": True}, "when": {"north": "true"}},
+]}))
+put("models/item/bloom_fence.json", dump({"parent": "deeperdarker:block/bloom_fence_post"}))
+put("items/bloom_fence.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/bloom_fence"}}))
+
+for block in ("bloom_fence_gate", "bloom_door", "bloom_trapdoor", "bloom_button", "bloom_pressure_plate"):
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": "deeperdarker:block/bloom_planks"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in ("bloom_sign", "bloom_hanging_sign"):
+    put(f"models/block/{block}.json", dump({
+        "textures": {"particle": "deeperdarker:block/bloom_planks"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({
+        "parent": "minecraft:item/generated",
+        "textures": {"layer0": "deeperdarker:block/bloom_planks"},
+    }))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+for block, model in (("bloom_wall_sign", "bloom_sign"), ("bloom_wall_hanging_sign", "bloom_hanging_sign")):
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{model}"}}}))
+
+put("models/block/potted_blooming_stem.json", dump({
+    "parent": "minecraft:block/flower_pot_cross",
+    "textures": {"plant": "deeperdarker:block/blooming_stem"},
+}))
+put("blockstates/potted_blooming_stem.json", dump({"variants": {"": {"model": "deeperdarker:block/potted_blooming_stem"}}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

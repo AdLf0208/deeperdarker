@@ -223,6 +223,18 @@ def expected_files():
         "data/minecraft/tags/item/hanging_signs.json": {"values": ["deeperdarker:echo_hanging_sign"]},
     }
     for rel, obj in tags.items():
+        if rel.startswith("data/minecraft/"):
+            # Shared vanilla tag files (slice 5 appends the bloom set
+            # to them): preserve any values later slices added, then
+            # append this slice's missing ones.
+            path = ROOT / rel
+            values = []
+            if path.exists():
+                values = list(json.loads(path.read_text()).get("values", []))
+            for v in obj["values"]:
+                if v not in values:
+                    values.append(v)
+            obj = {"values": values}
         files[rel] = dump(obj)
 
     # Lang: merge the jar's names for the new blocks into the port file.

@@ -41,6 +41,13 @@
 #      (4 stripped logs -> 3), ingredients consumed; an iron axe strips a
 #      placed echo_log to stripped_echo_log. SELFTEST=echowood inverts the
 #      planks-count assertion (must FAIL, EXIT:1).
+#   4d. slice 5 bloom wood: craft 4 bloom_planks from 1 blooming_stem
+#      (stem 1->0, result slot `deeperdarker:bloom_planks 4`);
+#      setblock/readback blooming_moss_block, blooming_sculk_stone and
+#      blooming_stem (its six pipe properties ride the mushroom_stem
+#      template); shaped craft bloom_stairs (6 planks -> 4); an iron
+#      axe strips a placed blooming_stem to stripped_blooming_stem.
+#      SELFTEST=bloomwood inverts the planks-count assertion (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -202,6 +209,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:echo_planks 1)
     [ "$n" = 0 ] || fail "control game delivered echo_planks (count $n)"
+    reply=$(ctl give deeperdarker:bloom_planks 1 2>&1 || true)
+    echo "  give bloom-planks reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:bloom_planks" ;;
+    esac
+    n=$(wait_item deeperdarker:bloom_planks 1)
+    [ "$n" = 0 ] || fail "control game delivered bloom_planks (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -424,6 +438,68 @@ case "$blk" in
     *) fail "axe did not strip the placed echo_log (reads $blk)" ;;
 esac
 
+echo "== 4d. bloom wood set: planks craft, moss/sculk/stem readback, shaped stairs, axe strip =="
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the bloom phase"
+ctl give deeperdarker:blooming_stem 1 >/dev/null
+[ "$(wait_item deeperdarker:blooming_stem 1)" -ge 1 ] || fail "blooming_stem never reached the inventory"
+stem_before=$(count_item deeperdarker:blooming_stem)
+bloom_before=$(count_item deeperdarker:bloom_planks)
+echo "  blooming_stem before: $stem_before; bloom_planks before: $bloom_before"
+fill_grid deeperdarker:blooming_stem 100
+ctl wait 10 >/dev/null
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:bloom_planks 4" ] || fail "1 blooming_stem did not give deeperdarker:bloom_planks 4"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+stem_after=$(count_item deeperdarker:blooming_stem)
+bloom_after=$(count_item deeperdarker:bloom_planks)
+echo "  blooming_stem: $stem_before -> $stem_after; bloom_planks: $bloom_before -> $bloom_after"
+if [ "$SELFTEST" = bloomwood ]; then
+    [ "$bloom_after" = "$bloom_before" ] || fail "selftest: bloom_planks asserted unchanged but count went $bloom_before -> $bloom_after"
+fi
+[ "$stem_after" -eq $((stem_before - 1)) ] || fail "the planks recipe did not consume exactly 1 blooming_stem ($stem_before -> $stem_after)"
+[ "$bloom_after" -eq $((bloom_before + 4)) ] || fail "the planks recipe did not add 4 bloom_planks ($bloom_before -> $bloom_after)"
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+
+for spec in "deeperdarker:blooming_moss_block 103 200 103" "deeperdarker:blooming_sculk_stone 104 200 101" "deeperdarker:blooming_stem 104 200 102"; do
+    read -r bid bx by bz <<<"$spec"
+    ctl setblock "$bx" "$by" "$bz" "$bid" >/dev/null
+    ctl wait 10 >/dev/null
+    blk=$(ctl block "$bx" "$by" "$bz" 2>/dev/null || true)
+    echo "  readback $bid at $bx $by $bz: $blk"
+    case "$blk" in
+        *"$bid"*) ;;
+        *) fail "placed $bid did not read back at $bx $by $bz: $blk" ;;
+    esac
+done
+
+craft_once deeperdarker:bloom_planks 6 "deeperdarker:bloom_stairs 4" 6 100 103 104 106 107 108
+
+echo "== 4e. axe strips a placed blooming_stem to stripped_blooming_stem =="
+ctl tp 100 201 102 >/dev/null
+ctl wait 20 >/dev/null
+ctl setblock 101 200 103 deeperdarker:blooming_stem >/dev/null
+ctl wait 10 >/dev/null
+select_item minecraft:iron_axe
+reply=$(ctl interact 101 200 103 2>&1 || true)
+echo "  axe interact reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 101 200 103 2>/dev/null || true)
+echo "  stripped stem readback: $blk"
+case "$blk" in
+    *deeperdarker:stripped_blooming_stem*) ;;
+    *) fail "axe did not strip the placed blooming_stem (reads $blk)" ;;
+esac
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -559,5 +635,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

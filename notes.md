@@ -7,12 +7,12 @@ Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.3` |
-| package | `deeperdarker.hmod` 0.1.3 (slice 4, 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74`, 528 entries; see the slice-4 section below) · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.4` |
+| package | `deeperdarker.hmod` 0.1.4 (slice 5, 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2`, 651 entries; see the slice-5 section below) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
-superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices,rust-port
 
 ## Licence gate (Step 1, load-bearing)
 
@@ -75,8 +75,9 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | sculk stone line used by the temple (sculk_stone, cobbled/polished, bricks, tiles, smooth, cut, chiseled, tile stairs/slab, smooth stairs/slab/wall, cut wall, 4 sculk ores, sculk_gleam, sculk vines/tendrils + plants, ancient_vase, crystallized_amber) | **tested** (slice 2) — declarations + self-drop loot + generated art; temple templates place them; polished/bricks/tiles + gleam_gel_block recipes crafted in game (phase 6). Ore/vine/vase loot is simplified self-drop (jar: silk-touch-or-raw alternatives for ores, match-tool pools for vase/amber) |
 | gleam_gel item + gleam_gel_block | **tested** (slice 2) — 3×3 recipe crafted 1 block from 9 gel in game. (The brief's `gleam_gel_bricks` id does not exist in the jar — 0 hits measured; the real ids are these.) |
 | echo wood set (echo_log slice 3 + echo_wood, stripped_echo_log/wood, echo_planks, stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign+wall/hanging+wall signs, echo_leaves, echo_sapling, potted_echo_sapling, echo_soil) | **tested** (slice 4) — declarations + self-drop loot (potted/wall-sign forms drop their jar pools/items) + generated art; planks crafted from 1 log, stairs/wood/stripped_wood shaped crafts, leaves/sapling/soil placed+readback, axe strip log→stripped in game. Leaves/door loot simplified (see slice-4 section) |
-| remaining ~100 blocks (bloom wood set, other wood/stone families, jaw, transmitters, geyser, warden gear blocks…) | not ported |
-| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes and the 13 slice-4 echo-wood recipes (planks/stairs/wood/stripped-wood crafted in game; slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign/hanging_sign carried, not separately crafted); the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred); the echo boat/chest-boat recipes are not carried (no boat entity/block carried yet) |
+| bloom wood set (blooming_stem, stripped_blooming_stem, bloom_planks + stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign+wall/hanging+wall signs, blooming_moss_block, blooming_sculk_stone, potted_blooming_stem) | **tested** (slice 5) — declarations + self-drop loot (potted drops pot+stem, wall signs drop standing) + generated art; stem properties ride the mushroom_stem template's six pipe booleans; planks crafted from 1 stem, stairs shaped craft, moss/sculk/stem placed+readback, axe strip stem→stripped in game. Blooming_sculk_stone loot simplified (see slice-5 section) |
+| remaining 80 blocks (150 jar blockstates − 70 declared, measured slice 5: gloomslate dressed/ore variants, sculk grime/jaw, glowing plants, gloomy geyser/grass, lite blocks, soundproof glass…) | not ported |
+| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes and the 11 slice-5 bloom recipes (planks+stairs crafted in game; the rest of each wood family carried, not separately crafted); the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
 | block entities (amber, pot, jaw, transmitter, signs) | not ported (need BE parts; later slice) |
@@ -446,19 +447,110 @@ rows unchanged: natural generation
 `blocked(no-ancient-vase-block-entity)`, catalysis book entry
 `blocked(deeperdarker:catalysis)`.
 
+## Slice 5 — bloom wood set (0.1.4)
+
+**Changelog 0.1.4.** The bloom wood set is carried: 18 new block
+declarations (`blooming_stem`, `stripped_blooming_stem`, `bloom_planks`,
+`bloom_stairs`, `bloom_slab`, `bloom_fence`, `bloom_fence_gate`,
+`bloom_door`, `bloom_trapdoor`, `bloom_button`, `bloom_pressure_plate`,
+`bloom_sign` + `bloom_wall_sign`, `bloom_hanging_sign` +
+`bloom_wall_hanging_sign`, `blooming_moss_block`,
+`blooming_sculk_stone`, `potted_blooming_stem`), the jar's 11 recipes
+for them, the `deeperdarker:bloom_stems` tag, merged vanilla tags
+(wooden/planks/signs families, mineable axe/pickaxe, dirt, flower
+pots), self-drop loot, and generated art. The native axe-strip rule
+gains `blooming_stem` -> `stripped_blooming_stem` (pure `strip_target`
+in `runtime.rs`, census-tested).
+
+**Inventory first (measured on the 1.4.1 jar).** 18 bloom blockstates:
+stem and stripped stem are multipart on six boolean pipe properties
+(`down/up/north/south/east/west`), not `axis` logs. Recipes carried:
+`bloom_planks` (shapeless `#deeperdarker:bloom_stems` -> 4), `bloom_button`
+(shapeless), `bloom_door`, `bloom_fence`, `bloom_fence_gate`,
+`bloom_hanging_sign` (stripped stem + chain), `bloom_pressure_plate`,
+`bloom_sign`, `bloom_slab`, `bloom_stairs`, `bloom_trapdoor` — patterns
+and results verified verbatim against the jar by `tools/verify_bloom.py`.
+Not carried: `bloom_boat`/`bloom_chest_boat` recipes (no boat entity),
+the Farmer's Delight compatibility cutting recipes (compat subtree,
+recorded in the 685-recipe remainder).
+
+**Carry shape + schema validation.** `tools/carry_bloom.py`
+(reproducible, `--check` green: 80 files) validates every declaration
+against the pin before writing: templates must be vanilla blocks in
+the prepared 26.3 facts, declarations emit only `template`, `item`,
+`wall_block` and empty `properties`, and **no `sounds` field is emitted
+at all** (slice 3's crash lesson). Validated property sets:
+`blooming_stem`/`stripped_blooming_stem` use the `minecraft:mushroom_stem`
+template — the facts state table confirms its default state carries
+exactly the jar's six pipe booleans — so a placed stem reads back
+`[down=true,east=true,north=true,south=true,up=true,west=true]`.
+The planks family rides the oak templates, `blooming_moss_block` the
+moss_block template, `blooming_sculk_stone` the sculk template, and
+the potted stem the potted_oak_sapling template. Shared vanilla tag
+files (echo set from slice 4) are merged, never overwritten; the
+mineable/pickaxe file keeps `carry_temple.py`'s sorted-union order,
+and `carry_echo.py` was taught the same merge so both `--check`s stay
+green on the merged files. Loot is simplified self-drop (potted keeps
+its two-pool jar shape; wall signs drop their standing form).
+Generated art: `tools/gen_assets.py --check` green (355 files total);
+jar-derived asset bytes **0**.
+
+**TDD.** Red first (`unit-red-bloomwood.log`, exit 101): the census
+tests reference `BLOOM_NEW_BLOCK_IDS` etc., not found in the pre-slice
+runtime (13 errors). Green after the carry: **14/14** unit tests
+(13 prior + `bloom_wood_census_matches_the_jar_inventory`, and the
+axe-strip test extended to the stem pair), clippy `-D warnings`
+clean, fmt clean, all carry/gen/verify checks green, package built
+twice byte-identical, `check` + `fits` green (ladder
+`check-0.1.4.log`, `CHECK_EXIT:0`). Package **0.1.4**: 334,186 B,
+SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2`
+(651 entries). Scoped `BUILD_LOCAL=1` for the unit/package/check/fits
+ladder only; game legs via launcher-game with it unset.
+
+**In game (slot-leased launcher legs).**
+- Main (`e2e-main-0.1.4.log`, PASS + EXIT:0): slice-1-4 legs green in
+  the same run (portal, broken frame, gloomslate/sculk/echo recipes,
+  temple gleam 0 -> 8, 47 chest-loot stacks). Bloom set: `bloom_planks`
+  crafted from 1 `blooming_stem` (result slot `deeperdarker:bloom_planks 4`,
+  stem 1 -> 0 parsed); readbacks `deeperdarker:blooming_moss_block`,
+  `deeperdarker:blooming_sculk_stone`, and
+  `deeperdarker:blooming_stem[down=true,east=true,north=true,south=true,up=true,west=true]`;
+  shaped craft `bloom_stairs 4` (planks 10 -> 4); axe interact strips a
+  placed `blooming_stem` to `stripped_blooming_stem` (`changed:true` —
+  first attempt at 104,200,100 was occluded by the portal frame;
+  the target moved beside the player).
+- Control (`e2e-control-0.1.4.log`, PASS + EXIT:0): unmodded game —
+  `give deeperdarker:bloom_planks` answered
+  `{"error":"unknown item deeperdarker:bloom_planks"}`.
+- SELFTEST=bloomwood (`e2e-selftest-bloomwood-0.1.4.log`, FAIL +
+  EXIT:1): asserting the planks count unchanged fails against the
+  real 0 -> 4 craft.
+- No screenshot/visual claim is made (headless legs).
+
+Deviations: `blooming_sculk_stone` loot is simplified self-drop (the
+jar's silk-touch-itself / otherwise-cobbled alternatives are not
+modelled, slice-2 ore precedent) and door/slab state loot conditions
+are dropped, same as echo; the stem's multipart connector visuals are
+simplified to one generated cube per stem form (properties and
+behaviour ride the template; only the jar's stem/vertical/horizontal
+model split is not reproduced). Standing blocked rows unchanged:
+natural generation `blocked(dimension-otherside-code-job)`, mobs and
+boats `blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`.
+
 ## Next slice
 
-Carry the bloom wood set the same way — from the coverage table's
-"remaining ~100 blocks (bloom wood set, …)" row: the jar's bloom
-family is `blooming_stem` (the log analogue) + `bloom_planks` with
-stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/
-sign+wall/hanging+wall signs, `stripped_blooming_stem`,
-`blooming_moss_block` and `potted_blooming_stem` (18 bloom
-blockstates measured in the jar). It fits the `content`/`deep` tier
-as a data carry (oak templates, no new code beyond the axe-strip
-pair for blooming_stem if the jar declares one), with the jar's
-bloom recipes and tags. In-game assertion: craft `bloom_planks`
-from 1 `blooming_stem` via `ctl screen` (result slot
-`deeperdarker:bloom_planks 4`, stem count 1 → 0), place and read
-back `bloom_stairs` (or `blooming_moss_block`), control refusing
-`deeperdarker:bloom_planks`, SELFTEST inverting the planks count.
+Carry the gloomslate dressed-stone family the same way — from the
+coverage table's "remaining 80 blocks" row (150 jar blockstates − 70
+declared, measured slice 5): `cut_gloomslate`, `smooth_gloomslate`,
+`gloomslate_tiles`, `chiseled_gloomslate` and their
+stairs/slab/wall variants plus the cobbled/polished/brick variant
+forms (~25 blocks; exact set measured from the jar at slice start).
+It fits the `content`/`deep` tier as a data carry like slices 4–5
+(stone templates, jar shaped + stonecutting recipes, no new code).
+In-game assertion: craft `deeperdarker:gloomslate_tiles 4` from 4
+`gloomslate_bricks` via `ctl screen` (result slot parsed, bricks
+4 -> 0), place/readback a `polished_gloomslate_slab`, control
+refusing `deeperdarker:gloomslate_tiles`, SELFTEST inverting the
+tiles count to FAIL/EXIT:1.

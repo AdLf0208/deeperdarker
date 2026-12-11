@@ -522,8 +522,65 @@ pub const ECHO_LOGS_TAG_IDS: &[&str] = &[
 /// `blocked(no-entity-type-registration)` and are not declared.
 pub const ECHO_BOAT_ITEM_IDS: &[&str] = &["deeperdarker:echo_boat", "deeperdarker:echo_chest_boat"];
 
+/// New blocks declared this slice (the bloom wood set): 18 blockstates
+/// measured from the jar — the `blooming_stem` log analogue (a
+/// six-direction pipe block; the mushroom_stem template carries
+/// exactly those properties) and its stripped form, `bloom_planks`
+/// with its shaped family, the moss and blooming sculk blocks, and
+/// the potted stem. The two wall-sign forms carry no item.
+pub const BLOOM_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:blooming_stem",
+    "deeperdarker:stripped_blooming_stem",
+    "deeperdarker:bloom_planks",
+    "deeperdarker:bloom_stairs",
+    "deeperdarker:bloom_slab",
+    "deeperdarker:bloom_fence",
+    "deeperdarker:bloom_fence_gate",
+    "deeperdarker:bloom_door",
+    "deeperdarker:bloom_trapdoor",
+    "deeperdarker:bloom_button",
+    "deeperdarker:bloom_pressure_plate",
+    "deeperdarker:bloom_sign",
+    "deeperdarker:bloom_wall_sign",
+    "deeperdarker:bloom_hanging_sign",
+    "deeperdarker:bloom_wall_hanging_sign",
+    "deeperdarker:blooming_moss_block",
+    "deeperdarker:blooming_sculk_stone",
+    "deeperdarker:potted_blooming_stem",
+];
+
+/// The 11 bloom recipes carried from the jar (the shapeless planks
+/// recipe plus the planks family), by output id. The jar's
+/// `bloom_boat` / `bloom_chest_boat` recipes are not carried (no boat
+/// block/entity yet).
+pub const BLOOM_WOOD_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:bloom_planks",
+    "deeperdarker:bloom_stairs",
+    "deeperdarker:bloom_slab",
+    "deeperdarker:bloom_fence",
+    "deeperdarker:bloom_fence_gate",
+    "deeperdarker:bloom_door",
+    "deeperdarker:bloom_trapdoor",
+    "deeperdarker:bloom_button",
+    "deeperdarker:bloom_pressure_plate",
+    "deeperdarker:bloom_sign",
+    "deeperdarker:bloom_hanging_sign",
+];
+
+/// The jar's `deeperdarker:bloom_stems` tag (block and item forms):
+/// the two stem blocks the planks recipe accepts.
+pub const BLOOM_STEMS_TAG_IDS: &[&str] = &[
+    "deeperdarker:blooming_stem",
+    "deeperdarker:stripped_blooming_stem",
+];
+
+/// Bloom boat items: entity items, not blocks, blocked on boat entity
+/// registration like the echo boats.
+pub const BLOOM_BOAT_ITEM_IDS: &[&str] =
+    &["deeperdarker:bloom_boat", "deeperdarker:bloom_chest_boat"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
-/// wood block (the jar's vanilla axe pairing). The pin has no
+/// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
 /// `lib.rs` applies this pairing on axe use.
 #[must_use]
@@ -531,6 +588,7 @@ pub fn strip_target(id: &str) -> Option<&'static str> {
     match id {
         "deeperdarker:echo_log" => Some("deeperdarker:stripped_echo_log"),
         "deeperdarker:echo_wood" => Some("deeperdarker:stripped_echo_wood"),
+        "deeperdarker:blooming_stem" => Some("deeperdarker:stripped_blooming_stem"),
         _ => None,
     }
 }
@@ -779,9 +837,56 @@ mod tests {
             strip_target("deeperdarker:echo_wood"),
             Some("deeperdarker:stripped_echo_wood")
         );
+        assert_eq!(
+            strip_target("deeperdarker:blooming_stem"),
+            Some("deeperdarker:stripped_blooming_stem")
+        );
         assert_eq!(strip_target("deeperdarker:echo_planks"), None);
+        assert_eq!(strip_target("deeperdarker:bloom_planks"), None);
         assert_eq!(strip_target("minecraft:oak_log"), None);
         assert_eq!(strip_target(""), None);
+    }
+
+    #[test]
+    fn bloom_wood_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 5): 18 bloom blockstates, 11
+        // carryable recipes (bloom_planks shapeless from
+        // #deeperdarker:bloom_stems plus the shaped/shapeless planks
+        // family), the 2-id bloom_stems tag, and 2 boat items that
+        // stay blocked on entity registration.
+        assert_eq!(BLOOM_NEW_BLOCK_IDS.len(), 18);
+        assert!(BLOOM_NEW_BLOCK_IDS.contains(&"deeperdarker:blooming_stem"));
+        assert!(BLOOM_NEW_BLOCK_IDS.contains(&"deeperdarker:blooming_moss_block"));
+        assert!(BLOOM_NEW_BLOCK_IDS.contains(&"deeperdarker:potted_blooming_stem"));
+        assert!(BLOOM_NEW_BLOCK_IDS.contains(&"deeperdarker:blooming_sculk_stone"));
+        assert_eq!(BLOOM_WOOD_RECIPE_IDS.len(), 11);
+        assert_eq!(
+            BLOOM_STEMS_TAG_IDS,
+            &[
+                "deeperdarker:blooming_stem",
+                "deeperdarker:stripped_blooming_stem",
+            ]
+        );
+        // Every recipe output is a declared block of this slice.
+        for recipe in BLOOM_WOOD_RECIPE_IDS {
+            let output = recipe
+                .strip_prefix("deeperdarker:")
+                .expect("namespaced recipe id");
+            let declared = BLOOM_NEW_BLOCK_IDS
+                .iter()
+                .any(|b| b.strip_prefix("deeperdarker:") == Some(output));
+            assert!(declared, "{recipe} outputs an undeclared block");
+        }
+        // Disjoint from slices 1-4 declarations.
+        for id in BLOOM_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ECHO_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!LOOT_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+        for boat in BLOOM_BOAT_ITEM_IDS {
+            assert!(!BLOOM_NEW_BLOCK_IDS.contains(boat), "{boat} is not a block");
+        }
+        assert_eq!(BLOOM_BOAT_ITEM_IDS.len(), 2);
     }
 
     #[test]

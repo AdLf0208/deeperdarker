@@ -36,10 +36,10 @@ impl Hooks for Mod {
             return Flow::Continue;
         };
         if !is_heart(&stack.item().id(&*host)) {
-            // Slice 4: an axe strips an echo log/wood into its stripped
-            // form (the pin has no content strip mapping for mod
-            // blocks). The heart branch above keeps priority.
-            if runtime::is_axe(&stack.item().id(&*host)) && strip_echo_wood(host, click) {
+            // Slices 4-5: an axe strips an echo log/wood or a blooming
+            // stem into its stripped form (the pin has no content strip
+            // mapping for mod blocks). The heart branch keeps priority.
+            if runtime::is_axe(&stack.item().id(&*host)) && strip_wood_block(host, click) {
                 *event.cancellation_result = InteractionResult::SuccessServer;
                 return Flow::Cancel;
             }
@@ -117,12 +117,14 @@ fn fill_portal(host: &mut dyn ServerHost, level: LevelRef, geom: &PortalGeom) ->
     placed
 }
 
-/// Axe strip (slice 4): replace the clicked echo log/wood block with
-/// its stripped form, preserving `axis`. Returns `false` when the
-/// clicked block is not strippable. Deviation from vanilla axe use:
-/// no tool wear or sound is applied (the hook replaces the block and
-/// claims the click before the vanilla axe action runs).
-fn strip_echo_wood(host: &mut dyn ServerHost, click: &BlockClick<'_>) -> bool {
+/// Axe strip (slices 4-5): replace the clicked echo log/wood or
+/// blooming stem block with its stripped form, preserving `axis`
+/// where the template carries one (the stem's pipe properties reset
+/// to the stripped form's defaults). Returns `false` when the clicked
+/// block is not strippable. Deviation from vanilla axe use: no tool
+/// wear or sound is applied (the hook replaces the block and claims
+/// the click before the vanilla axe action runs).
+fn strip_wood_block(host: &mut dyn ServerHost, click: &BlockClick<'_>) -> bool {
     let Some(level) = host.level(click.dimension.key().id()) else {
         return false;
     };

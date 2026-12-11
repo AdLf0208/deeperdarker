@@ -9,6 +9,16 @@
     "deeperdarker:echo_door",
     "deeperdarker:echo_trapdoor",
     "deeperdarker:echo_pressure_plate",
-    "deeperdarker:echo_button"
+    "deeperdarker:echo_button",
+    "#deeperdarker:bloom_stems",
+    "deeperdarker:bloom_planks",
+    "deeperdarker:bloom_stairs",
+    "deeperdarker:bloom_slab",
+    "deeperdarker:bloom_fence",
+    "deeperdarker:bloom_fence_gate",
+    "deeperdarker:bloom_door",
+    "deeperdarker:bloom_trapdoor",
+    "deeperdarker:bloom_pressure_plate",
+    "deeperdarker:bloom_button"
   ]
 }
