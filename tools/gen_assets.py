@@ -188,6 +188,48 @@ for block in ("sculk_vines", "sculk_vines_plant", "sculk_tendrils", "sculk_tendr
     put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
     put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
 
+# Slice 3: the temple chest loot families. Deterministic generated
+# placeholder art, 0 jar-derived bytes. Items are plain generated
+# models; echo_log is the log block the storage table rolls (side/top
+# textures, cube_column models in the three axis orientations).
+LOOT_ITEM_COLOURS = {
+    "grime_ball": ((96, 104, 92), (60, 66, 56)),
+    "grime_brick": ((110, 116, 100), (70, 76, 64)),
+    "resonarium_upgrade_smithing_template": ((70, 150, 170), (40, 96, 110)),
+    "sculk_bone": ((196, 198, 188), (150, 152, 140)),
+    "sculk_transmitter": ((52, 140, 150), (32, 88, 96)),
+    "soul_crystal": ((120, 170, 210), (74, 116, 152)),
+    "soul_dust": ((168, 150, 120), (120, 104, 80)),
+    "warden_carapace": ((44, 48, 58), (24, 26, 34)),
+    "warden_upgrade_smithing_template": ((150, 70, 90), (96, 40, 58)),
+}
+for item, (base, dark) in LOOT_ITEM_COLOURS.items():
+    kind = "bricks" if item == "grime_brick" else "heart"
+    put(f"textures/item/{item}.png", texture(kind, base, dark))
+    put(f"items/{item}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{item}"}}))
+    put(f"models/item/{item}.json", dump({
+        "parent": "minecraft:item/generated",
+        "textures": {"layer0": f"deeperdarker:item/{item}"},
+    }))
+
+put("textures/block/echo_log.png", texture("bricks", (74, 96, 104), (48, 64, 70)))
+put("textures/block/echo_log_top.png", texture("cobbled", (120, 140, 138), (84, 100, 98)))
+put("models/block/echo_log.json", dump({
+    "parent": "minecraft:block/cube_column",
+    "textures": {"end": "deeperdarker:block/echo_log_top", "side": "deeperdarker:block/echo_log"},
+}))
+put("models/block/echo_log_horizontal.json", dump({
+    "parent": "minecraft:block/cube_column",
+    "textures": {"end": "deeperdarker:block/echo_log_top", "side": "deeperdarker:block/echo_log"},
+}))
+put("blockstates/echo_log.json", dump({"variants": {
+    "axis=x": {"model": "deeperdarker:block/echo_log_horizontal", "x": 90, "y": 90},
+    "axis=y": {"model": "deeperdarker:block/echo_log"},
+    "axis=z": {"model": "deeperdarker:block/echo_log_horizontal", "x": 90},
+}}))
+put("models/item/echo_log.json", dump({"parent": "deeperdarker:block/echo_log"}))
+put("items/echo_log.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/echo_log"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

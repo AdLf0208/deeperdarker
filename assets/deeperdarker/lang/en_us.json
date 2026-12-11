@@ -6,6 +6,7 @@
   "block.deeperdarker.crystallized_amber": "Crystallized Amber",
   "block.deeperdarker.cut_sculk_stone": "Cut Sculk Stone",
   "block.deeperdarker.cut_sculk_stone_wall": "Cut Sculk Stone Wall",
+  "block.deeperdarker.echo_log": "Echo Log",
   "block.deeperdarker.gleam_gel_block": "Gleam Gel Block",
   "block.deeperdarker.gloomslate": "Gloomslate",
   "block.deeperdarker.gloomslate_bricks": "Gloomslate Bricks",
@@ -31,5 +32,14 @@
   "block.deeperdarker.smooth_sculk_stone_stairs": "Smooth Sculk Stone Stairs",
   "block.deeperdarker.smooth_sculk_stone_wall": "Smooth Sculk Stone Wall",
   "item.deeperdarker.gleam_gel": "Gleam Gel",
-  "item.deeperdarker.heart_of_the_deep": "Heart of the Deep"
+  "item.deeperdarker.grime_ball": "Grime Ball",
+  "item.deeperdarker.grime_brick": "Grime Brick",
+  "item.deeperdarker.heart_of_the_deep": "Heart of the Deep",
+  "item.deeperdarker.resonarium_upgrade_smithing_template": "Smithing Template",
+  "item.deeperdarker.sculk_bone": "Sculk Bone",
+  "item.deeperdarker.sculk_transmitter": "Sculk Transmitter",
+  "item.deeperdarker.soul_crystal": "Soul Crystal",
+  "item.deeperdarker.soul_dust": "Soul Dust",
+  "item.deeperdarker.warden_carapace": "Warden Carapace",
+  "item.deeperdarker.warden_upgrade_smithing_template": "Smithing Template"
 }

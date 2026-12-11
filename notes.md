@@ -8,7 +8,7 @@ Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
 | pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.0` |
-| package | `deeperdarker.hmod` 0.1.1 (slice 2; see the slice-2 section below for the recorded size/sha) · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| package | `deeperdarker.hmod` 0.1.2 (slice 3; see the slice-3 section below) · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -82,7 +82,7 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | Otherside dimension, biomes, worldgen features, chunk generator | blocked(dimension-otherside-code-job) — pin surface exists (`DimensionsRegistrar`), deep code job |
 | ancient_temple structure (46 templates, 9 pools/46 elements, `minecraft:jigsaw` definition, structure set) | **tested** (slice 2) — `/place structure` generates it in game at a fresh anchor; signature `sculk_gleam` 0 → 8 (≥5 from any start template), `sculk_stone_tiles` 0 → 238. Natural generation still blocked (below) |
 | ancient_temple_degradation processor list (1 `minecraft:rule`, 29 rules) | **tested (carried + decodes)** (slice 2) — placed temple generates through pools naming it; per-rule effect counts not separately asserted. 26.3 upgrade: block states `Name/Properties` → `id/properties`; the vase rule is `random_block_match` instead of `random_blockstate_match{safe:false}` (see slice-2 section) |
-| ancient_temple chest loot tables (5) | blocked(no-carried-loot-items) — tables roll echo_log, soul_dust, grime_brick, sculk_bone etc., none registered yet; templates carried verbatim, so placed chests name tables that do not exist this slice and roll empty |
+| ancient_temple chest loot tables (5) | **tested** (slice 3) — all five carried in 26.3 shape; placed temple chests rolled live loot in game (40 stacks over 6 chests, incl. new sculk_bone/grime_ball). One entry blocked: the basement table's catalysis book, `blocked(deeperdarker:catalysis)` (see slice-3 section) |
 | ancient_temple mob templates (`shattered`, `sculk_snapper` entities) | blocked(no-entity-type-registration) — templates carried; the two entities do not spawn |
 | ancient_temple natural generation (biome `#deeperdarker:has_structure/ancient_temple` = `deeplands` only) | blocked(dimension-otherside-code-job) — deeplands is an Otherside biome; `/place structure` bypasses the biome check (measured), natural placement waits for the dimension |
 | gloomaze structure (16 templates) | not ported |
@@ -254,15 +254,111 @@ Blocked parts stand recorded in the coverage table: chest loot
 (`blocked(no-ancient-vase-block-entity)` — cube-on-decorated-pot-template
 placeholder; its block appears in templates).
 
+## Slice 3 — ancient_temple chest loot tables + item families (0.1.2)
+
+**Inventory first (from the jar, before playing).** The five tables are
+`data/deeperdarker/loot_table/chests/ancient_temple_{apex,basement,
+fountain,secret,storage}.json` (ids `deeperdarker:chests/ancient_temple_*`,
+the names the temple templates' chest block entities carry). Rolled-id
+union measured from the tables: **52 ids** — 40 vanilla + 12 deeperdarker.
+Of the 12, two were already declared (`sculk_stone`, `crystallized_amber`);
+the rest are one new block (`echo_log`, storage table) and nine new plain
+items: `grime_ball`, `grime_brick`, `resonarium_upgrade_smithing_template`,
+`sculk_bone`, `sculk_transmitter`, `soul_crystal`, `soul_dust`,
+`warden_carapace`, `warden_upgrade_smithing_template`. Pool rolls are
+uniform 3-6 (apex/basement/fountain), 3-5 (storage), 3-6 + a guaranteed
+1-roll pool (secret, always `sculk_transmitter`); functions in play are
+`set_count`, `set_damage`, `enchant_with_levels`, `enchant_randomly`,
+`set_potion` — all present at the pin (`loot.rs`). One entry cannot be
+carried: the basement table's weight-1 `minecraft:book` with
+`enchant_randomly` options `deeperdarker:catalysis` — that enchantment's
+effect type (`deeperdarker:catalyze_environment`) is Java code, so the
+entry is omitted and recorded **`blocked(deeperdarker:catalysis)`** for
+that entry only. The same table's other book (on_random_loot) is carried.
+
+**Carry shape.** `tools/carry_loot.py` (reproducible, `--check` green)
+transforms each jar table to the 26.3 shape: `functions` → `modifier`
+(object for one, array for several), `"add": false` and zero
+`bonus_rolls`/`quality` dropped, integral floats → ints; pools, rolls,
+entries, weights and order preserved. It also writes echo_log's
+self-drop block loot (singular `condition` shape). Declarations: nine
+stick-template items + `echo_log` on the oak_log template (hardness 2.0;
+first cut's `"sounds": "minecraft:wood"` was rejected by the game —
+not a block id — and removed; the template's wood sounds stand).
+Generated art via `tools/gen_assets.py` (198 files, `--check` green):
+flat-colour item textures/models and a cube_column log (side/top
+textures, three axis orientations). Jar lang names carried (both
+smithing templates read "Smithing Template" in the jar).
+**Byte accounting:** jar loot-table data carried = 40,265 B (the five
+source tables; 33,994 B on disk after the 26.3 transform); generated
+textures/models = **0 jar-derived bytes**. `tools/verify_loot.py`
+independently re-derives the expected entries from the jar (catalysis
+entry excluded), checks every deeperdarker union id is declared and
+every vanilla id exists in the prepared 26.3 resources — exit 0.
+
+**TDD.** Red first: `verify_loot.py` against the pre-slice port failed
+exit 1 (all five tables missing, union 0, echo_log loot missing); the
+runtime census constants/test (`LOOT_TABLE_IDS`, `LOOT_DEEPERDARKER_UNION`,
+`LOOT_NEW_ITEM_IDS`, `LOOT_NEW_BLOCK_IDS`, `LOOT_BLOCKED_ENTRIES`) were
+written against that census. Green after the carry: **11/11** unit tests
+(10 prior + census), clippy `-D warnings` clean, fmt clean,
+carry/gen/verify checks green, package built twice byte-identical,
+`check` + `fits` green (ladder `check-0.1.2.log`, `CHECK_EXIT:0`).
+Package **0.1.2**: 251,130 B, SHA-256
+`37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81`
+(353 entries).
+
+**In game (slot-leased launcher legs, BUILD_LOCAL unset).** Loot
+derivation before playing: the temple's sampled start height puts its
+pieces below the chunks loaded at the anchor, so the harness locates
+the gleam signature by subdividing `ctl blocks` boxes (32³ then 8³,
+server-side), teleports into the temple, then `find-block chest 128`
+and reads each chest's `LootTable` with `data get block`.
+- Main (`e2e-main-0.1.2.log`, PASS + EXIT:0): slice-1/2 legs green
+  (portal, broken frame, gloomslate + sculk recipes), gleam 0 → 8,
+  then 6 temple chests inspected (fountain + apex tables named):
+  **40 stacks, every id in the 52-id union**, including new
+  `deeperdarker:sculk_bone` and `deeperdarker:grime_ball` stacks
+  (parsed `ctl container` JSON in the log). Three fountain chests
+  read empty after all interact offsets — unopened, not rolled-empty
+  (fountain's first pool has no `empty` entry); the ≥1-stack assertion
+  is over the inspected set.
+- Control (`e2e-control-0.1.2.log`, PASS + EXIT:0): unmodded game
+  refuses `deeperdarker:soul_dust` (`unknown item`), heart count 0,
+  temple structure refused, gleam 0.
+- SELFTEST=loot (`e2e-selftest-loot-0.1.2.log`, FAIL + EXIT:1): the
+  stack-count assertion inverted against 42 rolled stacks.
+- Gates: `check-slice.py deeperdarker --strict` exit 0;
+  `check-e2e-logs.py deeperdarker --strict` exit 0 (see slice report).
+- Harness finds: an invalid `sounds` value in a block declaration
+  crashes the client at load (`sounds minecraft:wood is not a block`
+  in the game log) — use a block id or omit; a chest screen left open
+  blocks the next interact (close it); tp+interact can race under
+  load (retry).
+
+Deviations: `sculk_transmitter`'s linked-state model variant (jar
+predicate `deeperdarker:linked`) is not carried — plain generated item
+only; the item itself rolls from the secret table as carried. The
+apex table's `enchant_with_levels`+`set_damage` on `warden_carapace`
+and `enchanted_golden_apple` are carried verbatim (the pin's loaders
+accept them; damage is a no-op without max_damage). Standing blocked
+rows unchanged: natural generation
+`blocked(dimension-otherside-code-job)`, mobs
+`blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`.
+
 ## Next slice
 
-Carry the five ancient_temple chest loot tables with the item families they
-roll (echo_log, soul_dust, grime_brick, sculk_bone, sculk_stone already
-carried, plus the remaining ids measured from the tables) — registers the
-loot items as content (generated art), transforms the tables to 26.3, and
-proves by placing the temple at a fresh anchor, interacting with a placed
-temple chest (`ctl container`), and asserting ≥1 rolled stack with every
-id inside the carried table's union, control refusing a loot item id,
-SELFTEST inverting the stack assertion. It closes the one
-`blocked(no-carried-loot-items)` hole this slice left in the temple route
-without touching the dimension/entity gaps.
+Carry the echo wood set the now-declared `echo_log` belongs to — from
+the coverage table's "remaining ~120 blocks (bloom/echo wood sets…)"
+row: `echo_wood`, `stripped_echo_log`, `stripped_echo_wood`,
+`echo_planks` (stairs/slab/fence/fence_gate/door/trapdoor/button/
+pressure_plate/sign/hanging_sign), `echo_leaves`, `echo_sapling`,
+`echo_soil` blocks with generated art, the shaped/stonecutting recipes
+the jar declares for them, and the mineable/axe tags. It fits the
+`content`/`deep` tier as a data carry (oak_log/oak_planks templates,
+no new code), and `echo_log` is already registered. In-game assertion:
+craft `echo_planks` from 1 `echo_log` at a crafting table via
+`ctl screen` (result slot reads `deeperdarker:echo_planks 4`, log
+count 1 → 0), place and read back `echo_leaves`, control refusing
+`deeperdarker:echo_planks`, SELFTEST inverting the planks count.

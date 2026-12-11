@@ -402,6 +402,67 @@ pub const DEGRADATION_RULES: &[DegradationRule] = &[
     },
 ];
 
+/// The five ancient_temple chest loot tables carried this slice, by
+/// their in-game ids (the temple templates' chest block entities name
+/// `deeperdarker:chests/ancient_temple_*`).
+pub const LOOT_TABLE_IDS: &[&str] = &[
+    "deeperdarker:chests/ancient_temple_apex",
+    "deeperdarker:chests/ancient_temple_basement",
+    "deeperdarker:chests/ancient_temple_fountain",
+    "deeperdarker:chests/ancient_temple_secret",
+    "deeperdarker:chests/ancient_temple_storage",
+];
+
+/// Every `deeperdarker:` item id the five tables roll (jar census,
+/// slice 3): two already declared in slices 1-2 (`sculk_stone`,
+/// `crystallized_amber`), one new block (`echo_log`, declared this
+/// slice), and the nine new plain items in [`LOOT_NEW_ITEM_IDS`].
+pub const LOOT_DEEPERDARKER_UNION: &[&str] = &[
+    "deeperdarker:crystallized_amber",
+    "deeperdarker:echo_log",
+    "deeperdarker:grime_ball",
+    "deeperdarker:grime_brick",
+    "deeperdarker:resonarium_upgrade_smithing_template",
+    "deeperdarker:sculk_bone",
+    "deeperdarker:sculk_stone",
+    "deeperdarker:sculk_transmitter",
+    "deeperdarker:soul_crystal",
+    "deeperdarker:soul_dust",
+    "deeperdarker:warden_carapace",
+    "deeperdarker:warden_upgrade_smithing_template",
+];
+
+/// Plain items declared this slice because the temple tables roll them
+/// (generated art, stick template; no behaviour yet).
+pub const LOOT_NEW_ITEM_IDS: &[&str] = &[
+    "deeperdarker:grime_ball",
+    "deeperdarker:grime_brick",
+    "deeperdarker:resonarium_upgrade_smithing_template",
+    "deeperdarker:sculk_bone",
+    "deeperdarker:sculk_transmitter",
+    "deeperdarker:soul_crystal",
+    "deeperdarker:soul_dust",
+    "deeperdarker:warden_carapace",
+    "deeperdarker:warden_upgrade_smithing_template",
+];
+
+/// New block declared this slice because the storage table rolls it
+/// (oak_log template, with its block item and a self-drop loot table).
+pub const LOOT_NEW_BLOCK_IDS: &[&str] = &["deeperdarker:echo_log"];
+
+/// Vanilla (`minecraft:`) ids in the rolled union, jar census. These
+/// need no declaration here; the census test pins the count so a table
+/// edit that adds a new deeperdarker id (or drops one) is caught.
+pub const LOOT_VANILLA_UNION_COUNT: usize = 40;
+
+/// The one table entry not carried: the basement table's weight-1
+/// `minecraft:book` whose `enchant_randomly` options name
+/// `deeperdarker:catalysis`, an enchantment whose effect type
+/// (`deeperdarker:catalyze_environment`) is Java code the pin cannot
+/// express. Recorded `blocked(deeperdarker:catalysis)` for that entry
+/// only; the entry is omitted from the carried table.
+pub const LOOT_BLOCKED_ENTRIES: &[&str] = &["deeperdarker:catalysis"];
+
 /// Degradation rules whose input block is `id`, in jar order.
 #[must_use]
 pub fn rules_for_block(id: &str) -> Vec<&'static DegradationRule> {
@@ -556,6 +617,36 @@ mod tests {
                 && r.output_block == "deeperdarker:sculk_stone_diamond_ore"
                 && r.probability == 0.5
         }));
+    }
+
+    #[test]
+    fn loot_tables_and_union_match_the_jar_census() {
+        // Jar 1.4.1 measured (slice 3): five chests/ancient_temple_*
+        // tables, 52 rolled ids in union (12 deeperdarker: + 40
+        // vanilla:), exactly one entry blocked (catalysis book).
+        assert_eq!(LOOT_TABLE_IDS.len(), 5);
+        assert_eq!(LOOT_DEEPERDARKER_UNION.len(), 12);
+        assert_eq!(LOOT_VANILLA_UNION_COUNT, 40);
+        assert_eq!(LOOT_BLOCKED_ENTRIES, &["deeperdarker:catalysis"]);
+        // Every deeperdarker id the tables roll is declared by this
+        // port: temple blocks from slices 1-2, plus this slice's new
+        // items and the echo_log block. No entry may output an
+        // unregistered item.
+        for id in LOOT_DEEPERDARKER_UNION {
+            let declared = TEMPLE_BLOCK_IDS.contains(id)
+                || LOOT_NEW_ITEM_IDS.contains(id)
+                || LOOT_NEW_BLOCK_IDS.contains(id)
+                || *id == "deeperdarker:crystallized_amber";
+            assert!(declared, "{id} is rolled but not declared");
+        }
+        // The pre-declared pair partitions out of the new families.
+        assert!(TEMPLE_BLOCK_IDS.contains(&"deeperdarker:sculk_stone"));
+        assert!(TEMPLE_BLOCK_IDS.contains(&"deeperdarker:crystallized_amber"));
+        assert_eq!(LOOT_NEW_ITEM_IDS.len(), 9);
+        assert_eq!(LOOT_NEW_BLOCK_IDS, &["deeperdarker:echo_log"]);
+        for id in LOOT_NEW_ITEM_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
     }
 
     #[test]

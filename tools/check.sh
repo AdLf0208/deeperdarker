@@ -25,8 +25,10 @@ step env CARGO_INCREMENTAL=0 cargo test --offline
 step env CARGO_INCREMENTAL=0 cargo clippy --offline --all-targets -- -D warnings
 step env CARGO_INCREMENTAL=0 cargo fmt --check
 step python3 tools/carry_temple.py --check
+step python3 tools/carry_loot.py --check
 step python3 tools/gen_assets.py --check
 step python3 tools/verify_temple.py
+step python3 tools/verify_loot.py
 
 # `cargo test` writes a root Cargo.lock, and the packer would ship it.
 rm -f Cargo.lock

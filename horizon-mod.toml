@@ -1,7 +1,7 @@
 id = "deeperdarker"
 name = "Deeper and Darker"
-version = "0.1.1"
-description = """Deeper and Darker's second Horizon slice: the gloomslate stone line (gloomslate, cobbled, polished, bricks) with its shaped recipes, the Heart of the Deep key item, Otherside portal formation — use the heart on a reinforced-deepslate frame (2 to 21 wide, 2 to 21 high) to fill it with otherside portal blocks — plus the ancient_temple structure data route (46 NBT templates, 9 jigsaw template pools, the minecraft:jigsaw structure and its degradation processor list) and the sculk-stone block line it references, with the polished/bricks/tiles and gleam-gel-block shaped recipes. The Otherside dimension travel, entities, warden gear and temple chest loot are not in this slice."""
+version = "0.1.2"
+description = """Deeper and Darker's second Horizon slice: the gloomslate stone line (gloomslate, cobbled, polished, bricks) with its shaped recipes, the Heart of the Deep key item, Otherside portal formation — use the heart on a reinforced-deepslate frame (2 to 21 wide, 2 to 21 high) to fill it with otherside portal blocks — plus the ancient_temple structure data route (46 NBT templates, 9 jigsaw template pools, the minecraft:jigsaw structure and its degradation processor list) and the sculk-stone block line it references, with the polished/bricks/tiles and gleam-gel-block shaped recipes. plus the five ancient_temple chest loot tables and the item families they roll (echo_log block, grime ball/brick, sculk bone, soul dust/crystal, warden carapace, resonarium and warden upgrade smithing templates, sculk transmitter), proven by a placed temple chest rolling live loot. The Otherside dimension travel, entities and warden gear are not in this slice; one basement-table entry (a catalysis-enchanted book) is blocked on the uncarried catalysis enchantment."""
 authors = ["Kyanite Team (upstream)", "Horizon native mod contributors"]
 api = "0.2"
 side = "both"

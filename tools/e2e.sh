@@ -25,7 +25,16 @@
 #      Counts use ctl blocks 32x32x32 boxes over x/z ±32 around the
 #      anchor, y[-64,159] (the /place sampled start height is not the
 #      requested y — the MSS lesson — so the volume is tall, not tight);
-#   6. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
+#   6. slice 3 loot: `ctl find-block chest` near the placed temple;
+#      each chest's LootTable is read with `data get block`; the temple
+#      chests (the five deeperdarker:chests/ancient_temple_* tables)
+#      are rolled by tp + `ctl interact` (retry offsets, the mes
+#      pattern) and parsed with `ctl container`: every stack id must
+#      fall in the carried 52-id union (jar census; a book rolled by
+#      `enchant_randomly` reads as minecraft:enchanted_book), and at
+#      least one stack must be present. SELFTEST=loot inverts the
+#      stack-count assertion (must FAIL, EXIT:1).
+#   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
 #      ingredients consumed.
@@ -103,6 +112,24 @@ fill_grid() { # item slot...
     done
 }
 block_at() { ctl block "$1" "$2" "$3" 2>/dev/null || ctl command "execute run setblock $1 $2 $3 minecraft:air" >/dev/null; }
+chat_text() { jq -r '.chat | join("\n")'; }
+# Roll a placed chest's loot by opening it, then list its item ids.
+# Stdout carries ONLY the ids (callers run this in $(...)). One atop
+# interact is flaky (the mes lesson), so retry from beside the chest
+# at its own level too; loot rolls on first open and stays put.
+rolled_items() { # <x> <y> <z>
+    local x=$1 y=$2 z=$3 items="" dx dy dz dx_dy_dz
+    for dx_dy_dz in "0 1 0" "1 0 0" "-1 0 0" "0 0 1" "0 0 -1"; do
+        read -r dx dy dz <<<"$dx_dy_dz"
+        ctl tp "$((x + dx)).5 $((y + dy)) $((z + dz)).5" >/dev/null
+        ctl wait 10 >/dev/null
+        ctl interact "$x" "$y" "$z" >/dev/null 2>&1 || true
+        ctl wait 5 >/dev/null
+        items=$(ctl container "$x" "$y" "$z" | jq -r '[.slots[] | select(. != null) | .item] | join(" ")')
+        [ -n "$items" ] && break
+    done
+    echo "$items"
+}
 box_count() { # block ax az: sum over x[ax-32,ax+31] z[az-32,az+31] y[-64,159], in 32^3 boxes
     local block=$1 ax=$2 az=$3 total=0 bx bz y1 c
     for bx in $((ax - 32)) "$ax"; do
@@ -154,6 +181,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:heart_of_the_deep 1)
     [ "$n" = 0 ] || fail "control game delivered the heart (count $n)"
+    reply=$(ctl give deeperdarker:soul_dust 1 2>&1 || true)
+    echo "  give loot-id reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:soul_dust" ;;
+    esac
+    n=$(wait_item deeperdarker:soul_dust 1)
+    [ "$n" = 0 ] || fail "control game delivered soul_dust (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -166,7 +200,7 @@ if [ "$CONTROL" = 1 ]; then
     gleam=$(box_count deeperdarker:sculk_gleam 400 400)
     echo "  control gleam count: $gleam"
     [ "$gleam" = 0 ] || fail "control game placed gleam (count $gleam)"
-    echo "PASS: control game refuses deeperdarker ids (heart count 0) and the temple structure (gleam count 0)"
+    echo "PASS: control game refuses deeperdarker ids (heart and soul_dust count 0) and the temple structure (gleam count 0)"
     exit 0
 fi
 
@@ -303,12 +337,93 @@ if [ "$SELFTEST" = structure ]; then
 fi
 [ "$gleam_after" -ge 5 ] || fail "placed temple showed sculk_gleam $gleam_before -> $gleam_after, expected >= 5 from any start template"
 
-echo "== 6. sculk-stone chain recipes + gleam_gel_block =="
-ctl tp 100 201 102 >/dev/null
-ctl wait 20 >/dev/null
-reply=$(ctl interact 100 200 104 2>&1 || true)
-echo "  reopen crafting table: $reply"
+echo "== 6. ancient_temple chest loot: placed chests roll the carried tables =="
+ctl tp $AX 80 $AZ >/dev/null
+ctl wait 40 >/dev/null
+# The sampled start height puts the temple pieces below the chunks
+# loaded around the anchor (measured: radius-128 find-block from the
+# anchor sees only a vanilla dungeon's chests). Locate the gleam
+# signature by subdividing ctl-blocks boxes (a server-side query),
+# teleport into the temple, and search chests from there.
+GLEAM_BOX=""
+for bx in $((AX - 32)) "$AX"; do
+    for bz in $((AZ - 32)) "$AZ"; do
+        for y1 in -64 -32 0 32 64 96 128; do
+            c=$(ctl blocks "$bx" "$y1" "$bz" $((bx + 31)) $((y1 + 31)) $((bz + 31)) | jq -r '.counts["deeperdarker:sculk_gleam"] // 0')
+            if [ "$c" -gt 0 ]; then GLEAM_BOX="$bx $y1 $bz"; break 3; fi
+        done
+    done
+done
+echo "  gleam signature box (32^3): ${GLEAM_BOX:-none}"
+[ -n "$GLEAM_BOX" ] || fail "could not locate the placed temple's gleam signature"
+read -r gx gy gz <<<"$GLEAM_BOX"
+# Subdivide once to an 8^3 sub-box holding gleam, and stand in it.
+SUB_BOX=""
+for sx in "$gx" $((gx + 8)) $((gx + 16)) $((gx + 24)); do
+    for sz in "$gz" $((gz + 8)) $((gz + 16)) $((gz + 24)); do
+        for sy in "$gy" $((gy + 8)) $((gy + 16)) $((gy + 24)); do
+            c=$(ctl blocks "$sx" "$sy" "$sz" $((sx + 7)) $((sy + 7)) $((sz + 7)) | jq -r '.counts["deeperdarker:sculk_gleam"] // 0')
+            if [ "$c" -gt 0 ]; then SUB_BOX="$sx $sy $sz"; break 3; fi
+        done
+    done
+done
+echo "  gleam signature sub-box (8^3): ${SUB_BOX:-none}"
+[ -n "$SUB_BOX" ] || fail "gleam sub-box subdivision found no gleam"
+read -r gx gy gz <<<"$SUB_BOX"
+ctl tp "$((gx + 4)).5 $((gy + 10)) $((gz + 4)).5" >/dev/null
+ctl wait 40 >/dev/null
+chest_json=$(ctl find-block chest 128)
+echo "  find-block chest (128, from gleam sub-box): $chest_json"
+nearest=$(echo "$chest_json" | jq -r '.nearest | length')
+LOOT_STACKS=0
+LOOT_IDS=""
+TEMPLE_CHESTS=0
+i=0
+while [ "$i" -lt "$nearest" ] && [ "$TEMPLE_CHESTS" -lt 6 ]; do
+    bp=$(echo "$chest_json" | jq -r ".nearest[$i].pos | join(\" \")")
+    table=$(ctl command "data get block $bp LootTable" 2>/dev/null | chat_text || true)
+    echo "  chest $i at $bp LootTable: $table"
+    case "$table" in
+        *ancient_temple_apex*|*ancient_temple_basement*|*ancient_temple_fountain*|*ancient_temple_secret*|*ancient_temple_storage*) ;;
+        *) i=$((i + 1)); continue ;;
+    esac
+    TEMPLE_CHESTS=$((TEMPLE_CHESTS + 1))
+    read -r bx by bz <<<"$bp"
+    items=$(rolled_items "$bx" "$by" "$bz")
+    raw=$(ctl container "$bx" "$by" "$bz")
+    echo "  container: $raw"
+    echo "  parsed ids: $items"
+    for item in $items; do
+        LOOT_STACKS=$((LOOT_STACKS + 1))
+        LOOT_IDS="$LOOT_IDS $item"
+        case "$item" in
+            minecraft:amethyst_shard|minecraft:book|minecraft:enchanted_book|minecraft:cobblestone|minecraft:cobweb|minecraft:diamond|minecraft:diamond_axe|minecraft:diamond_boots|minecraft:diamond_chestplate|minecraft:diamond_helmet|minecraft:diamond_hoe|minecraft:diamond_leggings|minecraft:diamond_sword|minecraft:disc_fragment_5|minecraft:echo_shard|minecraft:emerald|minecraft:enchanted_golden_apple|minecraft:flint|minecraft:gold_ingot|minecraft:gold_nugget|minecraft:iron_helmet|minecraft:iron_hoe|minecraft:iron_ingot|minecraft:iron_leggings|minecraft:iron_shovel|minecraft:iron_sword|minecraft:lapis_lazuli|minecraft:music_disc_otherside|minecraft:name_tag|minecraft:potion|minecraft:quartz|minecraft:raw_copper|minecraft:raw_gold|minecraft:raw_iron|minecraft:redstone|minecraft:sculk|minecraft:sculk_catalyst|minecraft:sculk_sensor|minecraft:soul_soil|minecraft:string|minecraft:tnt|deeperdarker:crystallized_amber|deeperdarker:echo_log|deeperdarker:grime_ball|deeperdarker:grime_brick|deeperdarker:resonarium_upgrade_smithing_template|deeperdarker:sculk_bone|deeperdarker:sculk_stone|deeperdarker:sculk_transmitter|deeperdarker:soul_crystal|deeperdarker:soul_dust|deeperdarker:warden_carapace|deeperdarker:warden_upgrade_smithing_template) : ;;
+            *) fail "temple chest at $bp held unexpected item $item (not in the carried 52-id union)" ;;
+        esac
+    done
+    # Stack counts, for the log.
+    echo "$raw" | jq -c '[.slots[] | select(. != null) | {item, count}]'
+    i=$((i + 1))
+done
+echo "  temple chests inspected: $TEMPLE_CHESTS; loot stacks: $LOOT_STACKS; ids:$LOOT_IDS"
+ctl close >/dev/null 2>&1 || true
 ctl wait 10 >/dev/null
+if [ "$SELFTEST" = loot ]; then
+    [ "$LOOT_STACKS" = 0 ] || fail "selftest: temple loot asserted empty but $LOOT_STACKS stacks rolled:$LOOT_IDS"
+fi
+[ "$TEMPLE_CHESTS" -ge 1 ] || fail "no temple chest (ancient_temple_* LootTable) found near the placed temple"
+[ "$LOOT_STACKS" -ge 1 ] || fail "placed temple chests rolled no loot stacks (inspected $TEMPLE_CHESTS)"
+
+echo "== 7. sculk-stone chain recipes + gleam_gel_block =="
+reply=""
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
 [ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen its 3x3 grid"
 
 craft_expect() { # ingredient give-n expected-result used-count grid-slots...
@@ -339,5 +454,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), temple placed (sculk_gleam >= 5 over 0)"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0
