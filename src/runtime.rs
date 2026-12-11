@@ -904,6 +904,38 @@ pub const GRIME_STONECUTTING_RECIPE_IDS: &[&str] = &[
 /// slice 3, this leg completes the chain to the bricks).
 pub const GRIME_SMELTING_RECIPE_IDS: &[&str] = &["deeperdarker:grime_brick"];
 
+/// New blocks declared this slice (the glowing vegetation set): the
+/// 6 blockstates measured from the jar — `glowing_flowers`,
+/// `glowing_grass`, `glowing_roots`, `glowing_roots_plant`,
+/// `glowing_vines`, `glowing_vines_plant`. `sculk_jaw` is not in
+/// this list (blocked, no block entity).
+pub const GLOWINGVEG_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:glowing_flowers",
+    "deeperdarker:glowing_grass",
+    "deeperdarker:glowing_roots",
+    "deeperdarker:glowing_roots_plant",
+    "deeperdarker:glowing_vines",
+    "deeperdarker:glowing_vines_plant",
+];
+
+/// The 1 new item declared this slice: `bloom_berries`, the drop of
+/// the jar's `glowing_vines_plant` loot table (berries state).
+pub const GLOWINGVEG_NEW_ITEM_IDS: &[&str] = &["deeperdarker:bloom_berries"];
+
+/// Recipes carried for this family: none. The jar walk (every
+/// `recipe/**` file, compatibility subtrees included) measured 0
+/// recipes naming any of the 6 ids, by output or by body.
+pub const GLOWINGVEG_RECIPE_IDS: &[&str] = &[];
+
+/// Behaviour verdicts recorded-not-carried this slice: the glowing
+/// blocks' light levels live only in the jar's registration code
+/// (no data file carries them and the campaign does not read
+/// bytecode bodies), so the blocks carry their templates' emission
+/// (0) and the levels stay blocked. Growth/bonemeal/berry-pick ride
+/// the vine templates' behaviour classes and climbing rides the
+/// `climbable` tag — pin surfaces measured in the slice-10 notes.
+pub const GLOWINGVEG_BLOCKED_BEHAVIOURS: &[&str] = &["blocked(no-measured-light-level)"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1349,6 +1381,37 @@ mod tests {
             assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+    }
+
+    #[test]
+    fn glowingveg_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 10): 6 glowing-vegetation
+        // blockstates (`glowing_flowers`, `glowing_grass`,
+        // `glowing_roots`, `glowing_roots_plant`, `glowing_vines`,
+        // `glowing_vines_plant`), 0 recipes naming any of them in
+        // any recipe subtree, and 1 item dropped by the family
+        // (`bloom_berries`, from the vines-plant berries loot).
+        assert_eq!(GLOWINGVEG_NEW_BLOCK_IDS.len(), 6);
+        assert!(GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:glowing_flowers"));
+        assert!(GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:glowing_grass"));
+        assert!(GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:glowing_roots"));
+        assert!(GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:glowing_roots_plant"));
+        assert!(GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:glowing_vines"));
+        assert!(GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:glowing_vines_plant"));
+        assert!(!GLOWINGVEG_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
+        assert!(GLOWINGVEG_RECIPE_IDS.is_empty());
+        assert_eq!(GLOWINGVEG_NEW_ITEM_IDS, &["deeperdarker:bloom_berries"]);
+        assert_eq!(
+            GLOWINGVEG_BLOCKED_BEHAVIOURS,
+            &["blocked(no-measured-light-level)"]
+        );
+        for id in GLOWINGVEG_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!GRIME_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
         }
     }
 

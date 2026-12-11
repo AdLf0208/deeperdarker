@@ -1,14 +1,14 @@
 # deeperdarker — Deeper and Darker for Horizon
 
-Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying the gloomslate stone line, the Heart of the Deep key item, and Otherside portal formation (native rule). Slice 2 (0.1.1): the ancient_temple structure data route (46 templates, 9 jigsaw pools, degradation processor) and the sculk-stone block line it references. Everything else is classified below.
+Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying the gloomslate stone line, the Heart of the Deep key item, and Otherside portal formation (native rule). Slice 2 (0.1.1): the ancient_temple structure data route (46 templates, 9 jigsaw pools, degradation processor) and the sculk-stone block line it references. Slice 10 (0.1.9): the glowing vegetation set (6 blocks + `bloom_berries`). Everything else is classified below.
 
 | | |
 |---|---|
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.8` |
-| package | `deeperdarker.hmod` 0.1.8 (slice 9, 525,392 B, SHA-256 `9913a64c35ad23e959b04e4f4ac55ecbf8bf96f95353dc5b9bcbe9c1e97e43d3`, 1256 entries; see the slice-9 section below) · slice-8 0.1.7 was 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.9` |
+| package | `deeperdarker.hmod` 0.1.9 (slice 10, 539,387 B, SHA-256 `f50bc30bf2ab8ede2bae1900ff885a13b96273dfbd20cfad477e22130c5d7384`, 1304 entries; see the slice-10 section below) · slice-9 0.1.8 was 525,392 B, SHA-256 `9913a64c35ad23e959b04e4f4ac55ecbf8bf96f95353dc5b9bcbe9c1e97e43d3` (1256 entries) · slice-8 0.1.7 was 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -80,8 +80,9 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | gloomslate ore line (8 `gloomslate_*_ore` blocks, `enriched_gloomslate_bricks`, `gloomslate_light`, `gloomslate_pot`) | **tested** (slice 7) — declarations (`deepslate_*_ore` / `deepslate_bricks` / `glowstone` / `decorated_pot` templates) + loot (8 ore tables transformed to the vanilla alternatives shape; enriched/light/pot simplified self-drop, deviations recorded) + generated art; 8 smelting + 8 blasting ore recipes and the shaped light recipe carried (pot recipe recorded-not-carried, verdict in the slice-7 section); iron ore smelted and blasted to 1 iron ingot, light crafted, ore placed/readback in game |
 | sculk-stone variants + sculk ores (15 variant forms + 4 `sculk_stone_*_ore`) | **tested** (slice 8) — declarations (`deepslate_brick_*` / `deepslate_*_ore` templates) + loot (4 ore tables transformed; variants simplified self-drop, slab half-condition deviation recorded) + generated art; 15 shaped + 28 stonecutting + 4 smelting + 4 blasting recipes carried, 26 Mekanism compat recipes recorded-not-carried (verdict in the slice-8 section); brick stairs crafted, coal ore smelted to 1 coal, variant placed/readback in game |
 | sculk grime line (`sculk_grime`, `sculk_grime_bricks` plural base, `sculk_grime_brick_slab/stairs/wall` singular-brick variants) | **tested** (slice 9) — declarations (`dirt` / `deepslate_bricks` / `deepslate_brick_*` templates) + loot (`sculk_grime` alternatives transformed: silk-touch self else 2–4 `grime_ball`; bricks/variants simplified self-drop, slab half-condition deviation recorded) + generated art; 5 shaped + 3 stonecutting + 1 smelting (`grime_brick`) recipes carried, 0 jar compatibility recipes for these blocks (verdict in the slice-9 section); brick stairs crafted, variant placed/readback in game. No dedicated grime behaviour class in the jar (vanilla Block/Slab/Stair/Wall registrations); its worldgen roles ride `blocked(dimension-otherside-code-job)` |
-| remaining 18 blocks (149 jar blockstate files − 131 declared, measured slice 9: sculk jaw `blocked(no-sculk-jaw-block-entity)`, glowing plants/vines/roots, gloomy geyser/grass/cactus/sculk, ice/lily flowers, infested/porous sculk, lite blocks, soundproof glass) | not ported (sculk_jaw blocked as noted) |
-| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes, the 17 slice-7 oreline recipes, the 51 slice-8 sculkvariants recipes and the 9 slice-9 grime recipes (tiles + polished slab + light + brick stairs crafted, ores smelted/blasted in game; the rest of each family carried, not separately crafted); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family and the 26 Mekanism compatibility recipes for the sculk variants are not carried (other mods' machine types) |
+| glowing vegetation set (`glowing_flowers`, `glowing_grass`, `glowing_roots`, `glowing_roots_plant`, `glowing_vines`, `glowing_vines_plant` + `bloom_berries` item) | **tested** (slice 10) — declarations (`pink_petals` / `hanging_roots` / `weeping_vines(_plant)` / `cave_vines(_plant)` templates) + 5 transformed loot tables (`glowing_vines` ships none in the jar) + hoe/axe/flowers/climbable tag merges + generated art; 0 jar recipes (walked every recipe subtree); growth differential, berry pick and six-form readbacks in game. Light levels `blocked(no-measured-light-level)`; growth/bonemeal/berry-pick ride the template behaviour classes (see slice-10 section) |
+| remaining 12 blocks (149 jar blockstate files − 137 declared, measured slice 10: `bordered_lite_block`, `gloomy_cactus`, `gloomy_geyser`, `gloomy_grass`, `gloomy_sculk`, `ice_lily`, `infested_sculk`, `lily_flower`, `lite_block`, `porous_sculk_gleam`, `sculk_jaw`, `soundproof_glass`; sculk jaw `blocked(no-sculk-jaw-block-entity)`) | not ported (sculk_jaw blocked as noted) |
+| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes, the 17 slice-7 oreline recipes, the 51 slice-8 sculkvariants recipes and the 9 slice-9 grime recipes, and 0 slice-10 glowing-vegetation recipes (the jar ships none for that family, measured across every recipe subtree) (tiles + polished slab + light + brick stairs crafted, ores smelted/blasted in game; the rest of each family carried, not separately crafted); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family and the 26 Mekanism compatibility recipes for the sculk variants are not carried (other mods' machine types) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
 | block entities (amber, pot, jaw, transmitter, signs) | not ported (need BE parts; later slice) |
@@ -1028,23 +1029,179 @@ and grime worldgen roles
 `blocked(deeperdarker:catalysis)`, sculk jaw
 `blocked(no-sculk-jaw-block-entity)`.
 
+## Slice 10 — glowing vegetation set (0.1.9)
+
+**Changelog 0.1.9.** The glowing vegetation set is carried: 6 new
+block declarations (`glowing_flowers`, `glowing_grass`,
+`glowing_roots`, `glowing_roots_plant`, `glowing_vines`,
+`glowing_vines_plant`) and the `bloom_berries` item, 5 transformed
+loot tables (the jar ships none for `glowing_vines`), the
+hoe/axe/flowers/climbable tag merges, and generated art. Declared
+blocks now 137 of 149 jar blockstates; `sculk_jaw` stays
+`blocked(no-sculk-jaw-block-entity)`. The jar carries **0 recipes**
+for this family (measured across every recipe subtree, output and
+body), so there is nothing to craft — the family is
+worldgen/bonemeal-obtained in the jar.
+
+**Inventory first (measured on the 1.4.1 jar, with citations).**
+Classes re-measured by `verify_glowingveg.py` (javap signature
+listing only, no bytecode bodies read): `GlowingFlowersBlock
+extends BushBlock` (FACING), `GlowingGrassBlock extends
+BushBlock` (WATERLOGGED), `GlowingRootsBlock` and
+`GlowingVinesBlock extend GrowingPlantHeadBlock`
+(`getBlocksToGrowWhenBonemealed`), `GlowingRootsPlantBlock
+extends GrowingPlantBodyBlock`, `GlowingVinesPlantBlock extends
+GrowingPlantBodyBlock` (BERRIES, `useWithoutItem`,
+`performBonemeal`); `DDBlocks` registers flowers/grass as
+`DeferredBlock<Block>` and the roots/vines pairs as their
+dedicated classes. Loot: flowers self-drop; grass shears pool;
+roots/roots_plant the alternatives table (shears-or-silk-touch ->
+`glowing_roots`, else fortune `table_bonus`
+0.33/0.55/0.77/1.0); vines head no table in the jar;
+vines_plant a `berries=true` pool dropping `bloom_berries`.
+Tags: hoe gains the jar's 5 members (not grass), axe gains
+grass, block+item `flowers` gain `glowing_flowers` (the jar's
+whole value list), `climbable` gains the jar's 6 values.
+`inside_step_sound_blocks` and `sword_efficient` are
+recorded-not-carried: their jar value lists also name the
+undeclared `ice_lily`/`gloomy_grass` blocks, so those families
+stay incomplete until those slices.
+
+**Behaviour verdict (pin surface grepped before carrying).**
+Growth, bonemeal and berry-pick are pin-implemented behaviour
+classes (`Class::GrowingPlantHead` random tick in
+`crates/horizon-world/src/level/tick.rs`, bonemeal kinds in
+`level/bonemeal.rs`, cave-vine berry pick in
+`level/interact.rs`), and content blocks take their template's
+behaviour class (the crop-on-wheat-template precedent), so the
+roots/vines pairs ride the `weeping_vines`/`cave_vines`
+templates like slice 2's sculk tendrils/vines — proven in game
+below, not faked. Climb resolves through the carried
+`climbable` tag (`crates/horizon-world/src/climbing.rs`).
+Light: the declaration schema supports a `"light"` override,
+but the jar's levels for these blocks live only in its
+registration code — no jar data file carries them and bytecode
+bodies are not read — so the blocks carry their templates'
+emission (0) and the levels are
+`blocked(no-measured-light-level)`; no value is guessed. The
+jar's `deeperdarker:glowing_roots` and `deeperdarker:vine`
+configured-feature types are custom Java feature classes with
+no pin registration surface; their roles ride the standing
+`blocked(dimension-otherside-code-job)` row.
+
+**Per-recipe verdicts.** Jar recipes naming any of the 6 ids or
+outputting `bloom_berries`: **0** (every `recipe/**` file walked,
+compatibility subtrees included) — nothing carried, nothing
+recorded-not-carried on the recipe axis.
+
+**Carry shape + schema validation.** `tools/carry_glowingveg.py`
+(reproducible, `--check` green: 18 files) validates every
+declaration against the pin before writing: templates must be
+vanilla blocks in the prepared 26.3 facts with an item where
+`item=true`, only closed-schema fields are emitted
+(`template`, `item`, `properties`), and **no `sounds` field is
+emitted** (slice-3 lesson). Templates: `minecraft:pink_petals`
+for `glowing_flowers` (BushBlock+FACING ground flower),
+`minecraft:hanging_roots` for `glowing_grass` (the bush template
+whose state set is exactly `{waterlogged}`),
+`minecraft:weeping_vines`/`weeping_vines_plant` for the roots
+pair, `minecraft:cave_vines`/`cave_vines_plant` for the vines
+pair (slice-2 precedents); plant forms carry `item=false`.
+`bloom_berries` is a plain `minecraft:stick`-template item.
+Loot is the jar tables transformed to the 26.3 shape (slices
+7–9 transform discipline; prepared-vanilla `weeping_vines` /
+`cave_vines_plant` / `seagrass` anchors re-checked in the
+carry). Generated art: `tools/gen_assets.py --check` green
+(721 files total); jar-derived asset bytes **0**.
+`tools/verify_glowingveg.py` independently re-derives the
+census from the jar (6 blocks, item, 0 recipes, loot shapes,
+tags, class/DDBlocks signatures, template emission 0) — exit 0.
+Carried jar *data* = the 5 loot tables transformed, the tag
+values, and the 7 lang names (6 blocks + `bloom_berries`); the
+jar's vegetation blockstate/model JSON was measured, not
+carried.
+
+**TDD.** Red first (`unit-red-glowingveg.log`, exit 101): the
+census test references `GLOWINGVEG_NEW_BLOCK_IDS` etc., not
+found in the pre-slice runtime (12 errors). Green after the
+carry: **19/19** unit tests (18 prior +
+`glowingveg_census_matches_the_jar_inventory`), clippy
+`-D warnings` clean, fmt clean, all carry/gen/verify checks
+green, package built twice byte-identical, `check` + `fits`
+(`11cd443 made for`) green (ladder `check-0.1.9.log`,
+`CHECK_EXIT:0`). Package **0.1.9**: 539,387 B, SHA-256
+`f50bc30bf2ab8ede2bae1900ff885a13b96273dfbd20cfad477e22130c5d7384`
+(1304 entries).
+
+**In game (slot-leased launcher legs, on the delivered
+0.1.9 bytes).** Main (`e2e-main-0.1.9.log`, PASS + EXIT:0):
+slice-1-9 legs green in the same run (portal, broken frame,
+gloomslate/sculk/echo/bloom/dressed/oreline/sculkvariants/
+grime recipes, temple gleam 0 -> 8, 55 chest-loot stacks).
+Glowingveg set, six forms placed/readback parsed:
+`deeperdarker:glowing_flowers[facing=north,flower_amount=1]` at
+105 200 100, `glowing_grass[waterlogged=false]` at 106 200 100,
+`glowing_roots[age=0]` at 107 200 100 and as the plant-rig head
+at 108 201 100, `glowing_roots_plant` at 108 200 100,
+`glowing_vines[age=0,berries=false]` at 109 200 100 and as the
+plant-rig head at 110 201 100, `glowing_vines_plant[berries=false]`
+at 110 200 100. Berry pick: the plant set explicitly to
+`berries=true` (readback asserted, so the pick is not vacuous),
+empty-hand interact cleared it to `berries=false` and delivered
+a berry item (parsed inventory: `minecraft:glow_berries` 0 -> 1,
+`deeperdarker:bloom_berries` 0 -> 0 — see deviations). Growth
+differential: a `glowing_vines` head under a stone ceiling at
+112 203 100 stayed `minecraft:air` below after 60t at
+`random_tick_speed 0`, then grew at speed 1000 (new head
+`glowing_vines[age=1,berries=true]` at 112 202 100, body
+`glowing_vines_plant` at 112 203 100, parsed).
+- Control (`e2e-control-0.1.9.log`, PASS + EXIT:0): unmodded
+  game — `give deeperdarker:glowing_vines` answered
+  `{"error":"unknown item deeperdarker:glowing_vines"}`.
+- SELFTEST=glowingveg (`e2e-selftest-glowingveg-0.1.9.log`,
+  FAIL + EXIT:1): asserting the growth-column plant count 0
+  fails against the real count 1.
+- Diagnostics (`diag-glowing-0.1.9.log`,
+  `diag-glowing2-0.1.9.log`, exit 0): the harness-defect probes
+  behind the `probe()` bare-id fix and the explicit
+  `berries=true` pick setup; superseded by the main leg above.
+- No screenshot/visual claim is made (no rendered output
+  inspected; parsed `ctl block`/inventory replies only).
+
+Deviations: `glowing_flowers` rides `pink_petals`, so its
+extra `flower_amount` state rides along (the jar's FACING-only
+state set is not separately expressible); `glowing_grass`
+rides `hanging_roots`, so the template's hang-from-ceiling
+survival side rides along (jar: BushBlock+WATERLOGGED);
+`glowing_vines` head gains the `cave_vines` template's
+`berries` state (the jar head has none — berries live on the
+plant body upstream); the berry pick delivers
+`minecraft:glow_berries` (the template class's item), not
+`bloom_berries`, which is carried as the `berries=true` loot
+item. Standing blocked rows unchanged: natural generation and
+glowing-vegetation worldgen roles
+`blocked(dimension-otherside-code-job)`, glowing light levels
+`blocked(no-measured-light-level)`, mobs and boats
+`blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`, sculk jaw
+`blocked(no-sculk-jaw-block-entity)`.
+
 ## Next slice
 
-Carry the glowing vegetation set from the coverage table's
-"remaining 18 blocks" row (149 jar blockstate files - 131
-declared, measured slice 9): `glowing_flowers`, `glowing_grass`,
-`glowing_roots`, `glowing_roots_plant`, `glowing_vines`,
-`glowing_vines_plant` (6 blocks; `sculk_jaw` in the same row
-stays `blocked(no-sculk-jaw-block-entity)`). It fits
-`content`/`deep` as a data carry like the slice-2 sculk
-vines/tendrils (cross/plant templates, jar recipes/loot/tags
-re-derived from the jar first, including a behaviour verdict:
-the jar ships dedicated vegetation classes, so check for
-growth/tick behaviour and record `blocked(<symbol>)` for any
-behaviour with no pin surface while carrying the blocks).
-In-game assertion: place/readback each carried form (or a
-representative variant per template family with the state the
-template supplies), craft any jar recipe the family carries
-via `ctl screen` (output id/count parsed, ingredients
-consumed), control refusing `deeperdarker:glowing_vines`,
-SELFTEST inverting a count to FAIL/EXIT:1.
+Carry the lite-block pair from the coverage table's
+"remaining 12 blocks" row (149 jar blockstate files - 137
+declared, measured slice 10): `lite_block` and
+`bordered_lite_block` (2 blocks; the slice-7 ore-line section
+already recorded the jar's `lite` item dropping from
+`enriched_gloomslate_bricks` loot as undeclared, so the
+jar-walk must census that item too). It fits `content`/`deep`
+as a plain block carry like slices 6–9 (templates, loot, tags
+and any recipes re-derived from the jar first, with a
+behaviour verdict from the jar classes before carrying). In-game
+assertion: place/readback each carried form parsed, craft any
+jar recipe the pair carries via `ctl screen` (output id/count
+parsed, ingredients consumed) if recipes exist, control
+refusing `deeperdarker:lite_block` on the unmodded game,
+SELFTEST inverting a count to FAIL/EXIT:1. `sculk_jaw` in the
+same row stays `blocked(no-sculk-jaw-block-entity)`.

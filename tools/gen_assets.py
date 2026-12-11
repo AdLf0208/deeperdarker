@@ -712,6 +712,35 @@ put(f"blockstates/{block}.json", dump({"multipart": [
 put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
 put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
 
+# Slice 10: the glowing vegetation set. Deterministic generated
+# placeholder art, 0 jar-derived bytes. All six forms are cross
+# models like the slice-2 sculk vines/tendrils; bloom_berries is a
+# plain generated item (the vines-plant berries loot drop).
+GLOWING_COLOURS = {
+    "glowing_flowers": ((120, 220, 200), (70, 160, 140)),
+    "glowing_grass": ((80, 200, 160), (40, 140, 110)),
+    "glowing_roots": ((90, 180, 170), (50, 120, 110)),
+    "glowing_roots_plant": ((70, 150, 140), (40, 100, 95)),
+    "glowing_vines": ((100, 210, 180), (60, 150, 120)),
+    "glowing_vines_plant": ((85, 190, 150), (50, 130, 105)),
+}
+for block, (base, dark) in GLOWING_COLOURS.items():
+    put(f"textures/block/{block}.png", texture("portal", base, dark))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cross",
+        "textures": {"cross": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+put("textures/item/bloom_berries.png", texture("heart", (150, 90, 170), (100, 55, 120)))
+put("items/bloom_berries.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/bloom_berries"}}))
+put("models/item/bloom_berries.json", dump({
+    "parent": "minecraft:item/generated",
+    "textures": {"layer0": "deeperdarker:item/bloom_berries"},
+}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

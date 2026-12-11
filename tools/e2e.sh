@@ -71,6 +71,17 @@
 #      crafted variant placed and read back. CONTROL refuses
 #      deeperdarker:sculk_grime_bricks on the unmodded game.
 #      SELFTEST=grime inverts the stairs-count (FAIL/1).
+#   4j. slice 10 glowing vegetation: the jar carries no recipes for
+#      the family (0 measured), so no craft leg; instead each of the
+#      six forms is setblock-placed and read back parsed, a
+#      glowing_vines head under a stone ceiling grows under
+#      random_tick_speed 1000 but not 0 (template-riding
+#      GrowingPlantHead behaviour, differential), and an empty-hand
+#      interact picks the berries off a glowing_vines_plant
+#      (berries=true -> false, berry item in inventory). CONTROL
+#      refuses deeperdarker:glowing_vines on the unmodded game.
+#      SELFTEST=glowingveg inverts the growth-column plant count
+#      (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -267,6 +278,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:sculk_grime_bricks 1)
     [ "$n" = 0 ] || fail "control game delivered sculk_grime_bricks (count $n)"
+    reply=$(ctl give deeperdarker:glowing_vines 1 2>&1 || true)
+    echo "  give glowing-vines reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:glowing_vines" ;;
+    esac
+    n=$(wait_item deeperdarker:glowing_vines 1)
+    [ "$n" = 0 ] || fail "control game delivered glowing_vines (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -771,6 +789,115 @@ case "$blk" in
     *) fail "placed sculk_grime_brick_stairs did not read back: $blk" ;;
 esac
 
+echo "== 4j. glowingveg: six forms placed/readback, vine growth + berry pick =="
+# Extend the stone platform east for the vegetation rigs.
+ctl fill 105 199 98 112 199 104 stone >/dev/null
+ctl wait 10 >/dev/null
+probe() { # id x y z label
+    ctl setblock "$2" "$3" "$4" "deeperdarker:$1" >/dev/null
+    ctl wait 10 >/dev/null
+    blk=$(ctl block "$2" "$3" "$4" 2>/dev/null || true)
+    echo "  readback $5 at $2 $3 $4: $blk"
+    case "$blk" in
+        *deeperdarker:$1*) ;;
+        *) fail "placed $5 ($1) did not read back: $blk" ;;
+    esac
+}
+probe glowing_flowers 105 200 100 "glowing_flowers"
+ctl setblock 106 201 100 minecraft:stone >/dev/null
+probe glowing_grass 106 200 100 "glowing_grass"
+ctl setblock 107 201 100 minecraft:stone >/dev/null
+probe glowing_roots 107 200 100 "glowing_roots"
+ctl setblock 108 202 100 minecraft:stone >/dev/null
+probe glowing_roots 108 201 100 "glowing_roots head (plant rig)"
+probe glowing_roots_plant 108 200 100 "glowing_roots_plant"
+ctl setblock 109 201 100 minecraft:stone >/dev/null
+probe glowing_vines 109 200 100 "glowing_vines"
+ctl setblock 110 202 100 minecraft:stone >/dev/null
+probe glowing_vines 110 201 100 "glowing_vines head (plant rig)"
+probe glowing_vines_plant 110 200 100 "glowing_vines_plant"
+
+# Berry pick: the plant template's default state is berries=false,
+# which would make the pick check below vacuous, so set the state
+# explicitly (ctl setblock property syntax) and assert it reads back
+# berries=true before picking. Empty-hand interact then clears the
+# berries state and puts a berry item in the inventory (the pin's
+# cave-vine pick rides the plant's template class; the jar's own
+# pick drops bloom_berries — whichever id arrives is echoed parsed).
+# Clear the inventory first so the hand is empty for the pick; the
+# later sections give their own items.
+ctl setblock 110 200 100 "deeperdarker:glowing_vines_plant[berries=true]" >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 110 200 100 2>/dev/null || true)
+echo "  berries plant set berries=true, readback: $blk"
+case "$blk" in
+    *berries=true*) ;;
+    *) fail "glowing_vines_plant did not take berries=true: $blk" ;;
+esac
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+glow_before=$(count_item minecraft:glow_berries)
+bloom_before=$(count_item deeperdarker:bloom_berries)
+echo "  berry items before pick: glow_berries=$glow_before bloom_berries=$bloom_before"
+picked=0
+for dx_dy_dz in "1 0 0" "0 0 1" "0 0 -1" "-1 0 0"; do
+    read -r dx dy dz <<<"$dx_dy_dz"
+    ctl tp "$((110 + dx)).5 200 $((100 + dz)).5" >/dev/null
+    ctl wait 10 >/dev/null
+    ctl interact 110 200 100 >/dev/null 2>&1 || true
+    ctl wait 10 >/dev/null
+    blk=$(ctl block 110 200 100 2>/dev/null || true)
+    echo "  berry pick attempt from offset $dx $dz: $blk"
+    case "$blk" in
+        *berries=false*) picked=1; break ;;
+    esac
+done
+[ "$picked" = 1 ] || fail "berry pick never cleared berries on glowing_vines_plant (last readback: $blk)"
+glow_after=$(wait_item minecraft:glow_berries $((glow_before + 1)))
+bloom_after=$(wait_item deeperdarker:bloom_berries $((bloom_before + 1)))
+echo "  berry items after pick: glow_berries=$glow_after bloom_berries=$bloom_after"
+{ [ "$glow_after" -gt "$glow_before" ] || [ "$bloom_after" -gt "$bloom_before" ]; } \
+    || fail "berry pick cleared the state but delivered no berry item (glow $glow_before -> $glow_after, bloom $bloom_before -> $bloom_after)"
+
+# Growth differential: a glowing_vines head under a stone ceiling.
+# random_tick_speed 0 must not grow it; 1000 must (the head's
+# GrowingPlantHead random tick rides the cave_vines template).
+ctl setblock 112 204 100 minecraft:stone >/dev/null
+probe glowing_vines 112 203 100 "glowing_vines growth-rig head"
+reply=$(ctl command "gamerule random_tick_speed 0" 2>&1 || true)
+echo "  gamerule random_tick_speed 0 reply: $reply"
+ctl wait 60 >/dev/null
+below=$(ctl block 112 202 100 2>/dev/null || true)
+head_now=$(ctl block 112 203 100 2>/dev/null || true)
+echo "  speed-0 column after 60t: below(202)=$below head(203)=$head_now"
+case "$below" in
+    *minecraft:air*) ;;
+    *) fail "glowing_vines grew at random_tick_speed 0 (below reads $below)" ;;
+esac
+reply=$(ctl command "gamerule random_tick_speed 1000" 2>&1 || true)
+echo "  gamerule random_tick_speed 1000 reply: $reply"
+grown=0
+for try in $(seq 1 40); do
+    ctl wait 20 >/dev/null
+    below=$(ctl block 112 202 100 2>/dev/null || true)
+    case "$below" in
+        *deeperdarker:glowing_vines*) grown=1; break ;;
+    esac
+done
+ctl command "gamerule random_tick_speed 3" >/dev/null
+ctl wait 10 >/dev/null
+below=$(ctl block 112 202 100 2>/dev/null || true)
+above=$(ctl block 112 203 100 2>/dev/null || true)
+echo "  growth column after speed-1000 run: head(202)=$below body(203)=$above"
+plant_cells=0
+case "$above" in *deeperdarker:glowing_vines_plant*) plant_cells=$((plant_cells + 1)) ;; esac
+case "$below" in *deeperdarker:glowing_vines_plant*) plant_cells=$((plant_cells + 1)) ;; esac
+[ "$grown" = 1 ] || fail "glowing_vines head never grew at random_tick_speed 1000 (below reads $below)"
+if [ "$SELFTEST" = glowingveg ]; then
+    [ "$plant_cells" = 0 ] || fail "selftest: glowing_vines_plant count in the growth column asserted 0 but is $plant_cells"
+fi
+[ "$plant_cells" -ge 1 ] || fail "growth column shows no glowing_vines_plant after the head grew (head(202)=$below body(203)=$above)"
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -906,5 +1033,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0
