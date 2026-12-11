@@ -868,6 +868,42 @@ pub const SCULKVAR_BLASTING_RECIPE_IDS: &[&str] = &[
 /// no such loaders (0 grep hits over the pin crates).
 pub const SCULKVAR_BLOCKED_RECIPE_TYPES: &[&str] = &["mekanism:crushing", "mekanism:enriching"];
 
+/// New blocks declared this slice (the sculk grime line): 5
+/// blockstates measured from the jar — `sculk_grime`,
+/// `sculk_grime_bricks` (plural base) and the singular-brick
+/// `sculk_grime_brick_slab/stairs/wall` forms. `sculk_jaw` is
+/// not in this list (blocked, no block entity).
+pub const GRIME_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:sculk_grime",
+    "deeperdarker:sculk_grime_bricks",
+    "deeperdarker:sculk_grime_brick_slab",
+    "deeperdarker:sculk_grime_brick_stairs",
+    "deeperdarker:sculk_grime_brick_wall",
+];
+
+/// The 5 shaped grime recipes carried from the jar, by output id
+/// (the file name is the output id for each).
+pub const GRIME_SHAPED_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:sculk_grime",
+    "deeperdarker:sculk_grime_bricks",
+    "deeperdarker:sculk_grime_brick_slab",
+    "deeperdarker:sculk_grime_brick_stairs",
+    "deeperdarker:sculk_grime_brick_wall",
+];
+
+/// The 3 stonecutting grime recipes carried from the jar, by
+/// recipe id (each cuts one variant from `sculk_grime_bricks`).
+pub const GRIME_STONECUTTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:sculk_grime_brick_slab_from_sculk_grime_bricks_stonecutting",
+    "deeperdarker:sculk_grime_brick_stairs_from_sculk_grime_bricks_stonecutting",
+    "deeperdarker:sculk_grime_brick_wall_from_sculk_grime_bricks_stonecutting",
+];
+
+/// The 1 smelting recipe carried for the grime chain (200 ticks,
+/// `grime_ball` -> `grime_brick`; both items declared since
+/// slice 3, this leg completes the chain to the bricks).
+pub const GRIME_SMELTING_RECIPE_IDS: &[&str] = &["deeperdarker:grime_brick"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1286,6 +1322,33 @@ mod tests {
             assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+    }
+
+    #[test]
+    fn grime_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 9): 5 grime blockstates
+        // (`sculk_grime`, `sculk_grime_bricks` plural base, and the
+        // singular-brick slab/stairs/wall), 5 shaped + 3 stonecutting
+        // recipes for them, plus the 1 smelting leg of the chain
+        // (`grime_ball` -> `grime_brick`, both declared since slice 3).
+        // 0 compatibility recipes output a grime block in the jar.
+        assert_eq!(GRIME_NEW_BLOCK_IDS.len(), 5);
+        assert!(GRIME_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_grime"));
+        assert!(GRIME_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_grime_bricks"));
+        assert!(GRIME_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_grime_brick_stairs"));
+        assert!(GRIME_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_grime_brick_slab"));
+        assert!(GRIME_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_grime_brick_wall"));
+        assert!(!GRIME_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
+        assert_eq!(GRIME_SHAPED_RECIPE_IDS.len(), 5);
+        assert_eq!(GRIME_STONECUTTING_RECIPE_IDS.len(), 3);
+        assert_eq!(GRIME_SMELTING_RECIPE_IDS.len(), 1);
+        assert_eq!(GRIME_SMELTING_RECIPE_IDS, &["deeperdarker:grime_brick"]);
+        for id in GRIME_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
         }
     }
 

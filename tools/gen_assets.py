@@ -655,6 +655,63 @@ for block, (base, dark) in SCULKVAR_ORE_COLOURS.items():
     put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
     put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
 
+# Slice 9: the sculk grime line. Deterministic generated placeholder
+# art, 0 jar-derived bytes. The base is a cube_all in the grime-ball
+# colours (slice 3), the bricks base a cube_all in the grime-brick
+# colours; stairs/slab use the vanilla parents; the wall is the
+# slice-2/6/8 post/side multipart. Spellings are jar-exact: plural
+# `sculk_grime_bricks` base, singular-brick variants.
+GRIME_BASE = ("cobbled", (96, 104, 92), (60, 66, 56))
+GRIME_BRICK = ("bricks", (110, 116, 100), (70, 76, 64))
+put("textures/block/sculk_grime.png", texture(*GRIME_BASE))
+put("models/block/sculk_grime.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/sculk_grime"},
+}))
+put("blockstates/sculk_grime.json", dump({"variants": {"": {"model": "deeperdarker:block/sculk_grime"}}}))
+put("models/item/sculk_grime.json", dump({"parent": "deeperdarker:block/sculk_grime"}))
+put("items/sculk_grime.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/sculk_grime"}}))
+
+put("textures/block/sculk_grime_bricks.png", texture(*GRIME_BRICK))
+put("models/block/sculk_grime_bricks.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/sculk_grime_bricks"},
+}))
+put("blockstates/sculk_grime_bricks.json", dump({"variants": {"": {"model": "deeperdarker:block/sculk_grime_bricks"}}}))
+put("models/item/sculk_grime_bricks.json", dump({"parent": "deeperdarker:block/sculk_grime_bricks"}))
+put("items/sculk_grime_bricks.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/sculk_grime_bricks"}}))
+
+for block, parent in (("sculk_grime_brick_stairs", "stairs"), ("sculk_grime_brick_slab", "slab")):
+    put(f"textures/block/{block}.png", texture(*GRIME_BRICK))
+    put(f"models/block/{block}.json", dump({
+        "parent": f"minecraft:block/{parent}",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+block = "sculk_grime_brick_wall"
+put(f"textures/block/{block}.png", texture(*GRIME_BRICK))
+for suffix, tmpl in (("post", "template_wall_post"), ("side", "template_wall_side"), ("side_tall", "template_wall_side_tall")):
+    put(f"models/block/{block}_{suffix}.json", dump({
+        "parent": f"minecraft:block/{tmpl}",
+        "textures": {"wall": f"deeperdarker:block/{block}"},
+    }))
+put(f"blockstates/{block}.json", dump({"multipart": [
+    {"apply": {"model": f"deeperdarker:block/{block}_post"}, "when": {"up": "true"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 90}, "when": {"east": "low"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 180}, "when": {"south": "low"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 270}, "when": {"west": "low"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True}, "when": {"north": "low"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 90}, "when": {"east": "tall"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 180}, "when": {"south": "tall"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 270}, "when": {"west": "tall"}},
+    {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True}, "when": {"north": "tall"}},
+]}))
+put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
+put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

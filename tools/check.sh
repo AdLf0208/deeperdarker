@@ -31,6 +31,7 @@ step python3 tools/carry_bloom.py --check
 step python3 tools/carry_dressed.py --check
 step python3 tools/carry_oreline.py --check
 step python3 tools/carry_sculkvariants.py --check
+step python3 tools/carry_grime.py --check
 step python3 tools/gen_assets.py --check
 step python3 tools/verify_temple.py
 step python3 tools/verify_loot.py
@@ -39,6 +40,7 @@ step python3 tools/verify_bloom.py
 step python3 tools/verify_dressed.py
 step python3 tools/verify_oreline.py
 step python3 tools/verify_sculkvariants.py
+step python3 tools/verify_grime.py
 
 # `cargo test` writes a root Cargo.lock, and the packer would ship it.
 rm -f Cargo.lock
