@@ -703,6 +703,65 @@ pub const DRESSED_STONECUTTING_RECIPE_IDS: &[&str] = &[
 pub const DRESSED_SMELTING_RECIPE_IDS: &[&str] =
     &["deeperdarker:gloomslate", "deeperdarker:smooth_gloomslate"];
 
+/// New blocks declared this slice (the gloomslate ore line): 11
+/// blockstates measured from the jar — the 8 `gloomslate_*_ore`
+/// blocks, `enriched_gloomslate_bricks`, `gloomslate_light` and
+/// `gloomslate_pot`. The 30 other gloomslate-family blocks were
+/// declared in slices 1 and 6.
+pub const ORELINE_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:gloomslate_coal_ore",
+    "deeperdarker:gloomslate_copper_ore",
+    "deeperdarker:gloomslate_gold_ore",
+    "deeperdarker:gloomslate_iron_ore",
+    "deeperdarker:gloomslate_lapis_ore",
+    "deeperdarker:gloomslate_redstone_ore",
+    "deeperdarker:gloomslate_diamond_ore",
+    "deeperdarker:gloomslate_emerald_ore",
+    "deeperdarker:enriched_gloomslate_bricks",
+    "deeperdarker:gloomslate_light",
+    "deeperdarker:gloomslate_pot",
+];
+
+/// The 8 smelting ore recipes carried from the jar (200 ticks each),
+/// by recipe id: one gloomslate ore to its parsed vanilla drop
+/// (coal, copper ingot, diamond, emerald, gold ingot, iron ingot,
+/// lapis lazuli, redstone).
+pub const ORELINE_SMELTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:coal_from_smelting_gloomslate_coal_ore",
+    "deeperdarker:copper_ingot_from_smelting_gloomslate_copper_ore",
+    "deeperdarker:diamond_from_smelting_gloomslate_diamond_ore",
+    "deeperdarker:emerald_from_smelting_gloomslate_emerald_ore",
+    "deeperdarker:gold_ingot_from_smelting_gloomslate_gold_ore",
+    "deeperdarker:iron_ingot_from_smelting_gloomslate_iron_ore",
+    "deeperdarker:lapis_lazuli_from_smelting_gloomslate_lapis_ore",
+    "deeperdarker:redstone_from_smelting_gloomslate_redstone_ore",
+];
+
+/// The 8 blasting ore recipes carried from the jar (100 ticks
+/// each), the blast-furnace twins of the smelting rows.
+pub const ORELINE_BLASTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:coal_from_blasting_gloomslate_coal_ore",
+    "deeperdarker:copper_ingot_from_blasting_gloomslate_copper_ore",
+    "deeperdarker:diamond_from_blasting_gloomslate_diamond_ore",
+    "deeperdarker:emerald_from_blasting_gloomslate_emerald_ore",
+    "deeperdarker:gold_ingot_from_blasting_gloomslate_gold_ore",
+    "deeperdarker:iron_ingot_from_blasting_gloomslate_iron_ore",
+    "deeperdarker:lapis_lazuli_from_blasting_gloomslate_lapis_ore",
+    "deeperdarker:redstone_from_blasting_gloomslate_redstone_ore",
+];
+
+/// The shaped `gloomslate_light` recipe carried from the jar:
+/// 4 `gloomslate` in a cross around 1 `sculk_gleam`.
+pub const ORELINE_LIGHT_RECIPE_ID: &str = "deeperdarker:gloomslate_light";
+
+/// Recipe types recorded-not-carried this slice: the jar's
+/// `gloomslate_pot` recipe is the custom
+/// `deeperdarker:gloomslate_pot_recipe` type carrying no
+/// ingredient/result, and the pin registers no such loader
+/// (0 grep hits over the pin crates), so emitting it would ship
+/// dead data. The pot block itself is carried.
+pub const ORELINE_BLOCKED_RECIPE_TYPES: &[&str] = &["deeperdarker:gloomslate_pot_recipe"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1061,6 +1120,40 @@ mod tests {
             assert!(!ECHO_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!BLOOM_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!LOOT_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+    }
+
+    #[test]
+    fn oreline_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 7): 11 new oreline blockstates
+        // (8 gloomslate_*_ore, enriched_gloomslate_bricks,
+        // gloomslate_light, gloomslate_pot), 8 smelting + 8 blasting
+        // ore recipes to their parsed vanilla drops, 1 shaped
+        // gloomslate_light recipe, and the custom pot recipe type
+        // recorded-not-carried (no pin loader, no ingredient/result
+        // in the jar file).
+        assert_eq!(ORELINE_NEW_BLOCK_IDS.len(), 11);
+        assert!(ORELINE_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomslate_iron_ore"));
+        assert!(ORELINE_NEW_BLOCK_IDS.contains(&"deeperdarker:enriched_gloomslate_bricks"));
+        assert!(ORELINE_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomslate_light"));
+        assert!(ORELINE_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomslate_pot"));
+        assert_eq!(ORELINE_SMELTING_RECIPE_IDS.len(), 8);
+        assert_eq!(ORELINE_BLASTING_RECIPE_IDS.len(), 8);
+        assert_eq!(
+            ORELINE_SMELTING_RECIPE_IDS[0],
+            "deeperdarker:coal_from_smelting_gloomslate_coal_ore"
+        );
+        assert_eq!(ORELINE_LIGHT_RECIPE_ID, "deeperdarker:gloomslate_light");
+        assert_eq!(
+            ORELINE_BLOCKED_RECIPE_TYPES,
+            &["deeperdarker:gloomslate_pot_recipe"]
+        );
+        // Disjoint from slices 1-6 declarations.
+        for id in ORELINE_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ECHO_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!BLOOM_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
         }
     }
 

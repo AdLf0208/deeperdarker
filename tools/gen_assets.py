@@ -522,6 +522,36 @@ put(f"blockstates/{block}.json", dump({"multipart": [
 put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
 put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
 
+# Slice 7: the gloomslate ore line. Deterministic generated
+# placeholder art, 0 jar-derived bytes. Ores are cube_all in the
+# gloomslate base with the mineral colour as the speckle-dark;
+# enriched bricks reuse the bricks pattern; the light is a bright
+# cube; the pot is a cube_all terracotta placeholder on the
+# decorated_pot template (the slice-2 ancient_vase precedent).
+ORELINE_COLOURS = {
+    "gloomslate_coal_ore": ((30, 30, 32), (18, 18, 20)),
+    "gloomslate_copper_ore": ((74, 62, 58), (168, 104, 78)),
+    "gloomslate_gold_ore": ((74, 62, 58), (214, 176, 84)),
+    "gloomslate_iron_ore": ((74, 62, 58), (186, 160, 146)),
+    "gloomslate_lapis_ore": ((74, 62, 58), (52, 84, 186)),
+    "gloomslate_redstone_ore": ((74, 62, 58), (204, 48, 36)),
+    "gloomslate_diamond_ore": ((74, 62, 58), (116, 214, 202)),
+    "gloomslate_emerald_ore": ((74, 62, 58), (64, 196, 94)),
+    "enriched_gloomslate_bricks": ((116, 104, 94), (70, 150, 120)),
+    "gloomslate_light": ((206, 176, 124), (150, 178, 138)),
+    "gloomslate_pot": ((142, 92, 70), (102, 62, 48)),
+}
+for block, (base, dark) in ORELINE_COLOURS.items():
+    kind = "bricks" if block == "enriched_gloomslate_bricks" else "cobbled" if block.endswith("_ore") else "plain"
+    put(f"textures/block/{block}.png", texture(kind, base, dark))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

@@ -53,6 +53,13 @@
 #      polished_gloomslate_slab shaped craft (3 -> 6) and
 #      setblock/readback of polished_gloomslate_slab.
 #      SELFTEST=dressedstone inverts the tiles-count assertion (FAIL/1).
+#   4g. slice 7 oreline: one gloomslate_iron_ore smelts (furnace, 200t)
+#      and blasts (blast furnace, 100t) to exactly 1 minecraft:iron_ingot
+#      with the ore slot emptied (ctl container furnace slots 0/2 parsed);
+#      an ore placed and read back; gloomslate_light crafted from 4
+#      gloomslate + 1 sculk_gleam (cross pattern, exact inventory after a
+#      clear, result slot + consumed counts parsed).
+#      SELFTEST=oreline inverts the light-count assertion (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -228,6 +235,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:gloomslate_tiles 1)
     [ "$n" = 0 ] || fail "control game delivered gloomslate_tiles (count $n)"
+    reply=$(ctl give deeperdarker:gloomslate_light 1 2>&1 || true)
+    echo "  give gloomslate-light reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:gloomslate_light" ;;
+    esac
+    n=$(wait_item deeperdarker:gloomslate_light 1)
+    [ "$n" = 0 ] || fail "control game delivered gloomslate_light (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -558,6 +572,83 @@ case "$blk" in
     *) fail "placed polished_gloomslate_slab did not read back: $blk" ;;
 esac
 
+echo "== 4g. oreline: iron ore smelts + blasts to 1 iron ingot, ore readback, gloomslate_light craft =="
+ctl tp 100 201 102 >/dev/null
+ctl wait 20 >/dev/null
+ctl setblock 102 200 104 minecraft:furnace >/dev/null
+ctl setblock 103 200 104 minecraft:blast_furnace >/dev/null
+ctl wait 10 >/dev/null
+ctl container 102 200 104 deeperdarker:gloomslate_iron_ore 1 >/dev/null
+ctl container 102 200 104 minecraft:coal 1 >/dev/null
+ctl container 103 200 104 deeperdarker:gloomslate_iron_ore 1 >/dev/null
+ctl container 103 200 104 minecraft:coal 1 >/dev/null
+ctl wait 5 >/dev/null
+echo "  furnace before: $(ctl container 102 200 104 | jq -c '.slots')"
+echo "  blast furnace before: $(ctl container 103 200 104 | jq -c '.slots')"
+ctl wait 260 >/dev/null
+SMELTED=$(ctl container 102 200 104)
+BLASTED=$(ctl container 103 200 104)
+echo "  furnace after 260 ticks: $(jq -c '.slots' <<<"$SMELTED")"
+echo "  blast furnace after 260 ticks: $(jq -c '.slots' <<<"$BLASTED")"
+jq -e '.slots[0] == null and .slots[2].item == "minecraft:iron_ingot" and .slots[2].count == 1' \
+    <<<"$SMELTED" >/dev/null || fail "gloomslate_iron_ore did not smelt to exactly 1 minecraft:iron_ingot (ore slot emptied): $SMELTED"
+jq -e '.slots[0] == null and .slots[2].item == "minecraft:iron_ingot" and .slots[2].count == 1' \
+    <<<"$BLASTED" >/dev/null || fail "gloomslate_iron_ore did not blast to exactly 1 minecraft:iron_ingot (ore slot emptied): $BLASTED"
+echo "  smelt + blast: 1 gloomslate_iron_ore -> 1 minecraft:iron_ingot in each (input consumed)"
+
+ctl setblock 104 200 103 deeperdarker:gloomslate_iron_ore >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 104 200 103 2>/dev/null || true)
+echo "  readback gloomslate_iron_ore at 104 200 103: $blk"
+case "$blk" in
+    *deeperdarker:gloomslate_iron_ore*) ;;
+    *) fail "placed gloomslate_iron_ore did not read back: $blk" ;;
+esac
+
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the oreline phase"
+# Exact inventory for the two-ingredient cross: clear, then give the
+# recipe's exact counts so no cursor remainder can survive the fill.
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+ctl give deeperdarker:gloomslate 4 >/dev/null
+ctl give deeperdarker:sculk_gleam 1 >/dev/null
+[ "$(wait_item deeperdarker:gloomslate 4)" -ge 4 ] || fail "4 gloomslate never reached the inventory"
+[ "$(wait_item deeperdarker:sculk_gleam 1)" -ge 1 ] || fail "1 sculk_gleam never reached the inventory"
+gloom_before=$(count_item deeperdarker:gloomslate)
+gleam_before=$(count_item deeperdarker:sculk_gleam)
+light_before=$(count_item deeperdarker:gloomslate_light)
+echo "  before craft: gloomslate=$gloom_before sculk_gleam=$gleam_before gloomslate_light=$light_before"
+[ "$gloom_before" = 4 ] || fail "expected exactly 4 gloomslate after clear+give, got $gloom_before"
+[ "$gleam_before" = 1 ] || fail "expected exactly 1 sculk_gleam after clear+give, got $gleam_before"
+fill_grid deeperdarker:sculk_gleam 104
+fill_grid deeperdarker:gloomslate 101 103 105 107
+ctl wait 10 >/dev/null
+echo "  grid slots: $(ctl screen | jq -c '[.slots[] | select(.slot >= 100 and .slot <= 200) | {slot, item, count}]')"
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:gloomslate_light 1" ] || fail "the cross (4 gloomslate + 1 sculk_gleam) did not give deeperdarker:gloomslate_light 1"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+gloom_after=$(count_item deeperdarker:gloomslate)
+gleam_after=$(count_item deeperdarker:sculk_gleam)
+light_after=$(count_item deeperdarker:gloomslate_light)
+echo "  gloomslate: $gloom_before -> $gloom_after; sculk_gleam: $gleam_before -> $gleam_after; gloomslate_light: $light_before -> $light_after"
+if [ "$SELFTEST" = oreline ]; then
+    [ "$light_after" = "$light_before" ] || fail "selftest: gloomslate_light asserted unchanged but count went $light_before -> $light_after"
+fi
+[ "$gloom_after" -eq 0 ] || fail "the light recipe did not consume its 4 gloomslate (count $gloom_after)"
+[ "$gleam_after" -eq 0 ] || fail "the light recipe did not consume its 1 sculk_gleam (count $gleam_after)"
+[ "$light_after" -eq $((light_before + 1)) ] || fail "the light recipe did not add exactly 1 gloomslate_light ($light_before -> $light_after)"
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -693,5 +784,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0
