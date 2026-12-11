@@ -1,0 +1,145 @@
+//! Deeper and Darker for Horizon — Otherside portal formation.
+//!
+//! Slice 1: the gloomslate stone line and recipes are carried content
+//! (declarations under `data/deeperdarker/horizon/`); this crate owns the
+//! one native rule — using a Heart of the Deep on a reinforced-deepslate
+//! frame fills it with `otherside_portal` blocks. The frame geometry
+//! lives in [`runtime`] and is unit-tested without the game.
+use mod_api::{
+    self, BlockMetadata, BlockState, BlockUpdateFlags, Flow, Hand, Hooks, HostBlockStates,
+    HostSide, InteractionResult, LevelRef, ServerHost, UseItemOnBlockEvent, UsePhase,
+};
+
+pub mod runtime;
+
+use runtime::{Cell, PortalGeom, find_portal, is_heart};
+
+#[derive(Default)]
+struct Mod;
+
+#[mod_api::horizon_mod]
+impl Hooks for Mod {
+    /// `WardenHeartItem.useOn`: a Heart of the Deep clicked against a
+    /// block tries to spawn the portal in the empty interior cell on the
+    /// clicked face. On success the heart is consumed (survival) and the
+    /// click is claimed; on failure nothing happens.
+    fn use_item_on_block(&self, host: HostSide<'_>, event: &mut UseItemOnBlockEvent<'_>) -> Flow {
+        if event.phase != UsePhase::ItemBeforeBlock {
+            return Flow::Continue;
+        }
+        let HostSide::Server(host) = host else {
+            return Flow::Continue;
+        };
+        let click = event.click;
+        let Some(stack) = click.stack else {
+            return Flow::Continue;
+        };
+        if !is_heart(&stack.item().id(&*host)) {
+            return Flow::Continue;
+        }
+        // Upstream only forms portals in the Overworld and the Otherside;
+        // this slice has no Otherside level, so the Overworld is the
+        // expressible half.
+        if click.dimension.key().id() != "minecraft:overworld" {
+            return Flow::Continue;
+        }
+        let Some(level) = host.level(click.dimension.key().id()) else {
+            return Flow::Continue;
+        };
+        let face = click.hit.face;
+        let at = [
+            click.pos[0] + face[0],
+            click.pos[1] + face[1],
+            click.pos[2] + face[2],
+        ];
+        let classify = |pos: [i32; 3]| -> Cell {
+            let Some(state) = level.block_state(&*host, pos) else {
+                return Cell::Other;
+            };
+            let facts: &dyn mod_api::Host = &*host;
+            let states = facts.block_states();
+            match states.name(state.block()) {
+                Ok(name) if name == runtime::FRAME_BLOCK => Cell::Frame,
+                Ok(name) if name == "minecraft:air" || name == "minecraft:cave_air" => Cell::Empty,
+                _ => Cell::Other,
+            }
+        };
+        let Some(geom) = find_portal(at, &classify) else {
+            return Flow::Continue;
+        };
+        if !fill_portal(host, level, &geom) {
+            return Flow::Continue;
+        }
+        // Survival consumption, as upstream (`setItemInHand(EMPTY)` for a
+        // stack of one — the heart stacks to 1).
+        let creative = host
+            .player(click.player)
+            .and_then(|player| player.is_creative(&*host))
+            .unwrap_or(false);
+        if !creative
+            && let Some(player) = host.player(click.player)
+            && let Some(living) = host.living(player.entity())
+        {
+            consume_one(host, living, click.hand, click.stack);
+        }
+        *event.cancellation_result = InteractionResult::SuccessServer;
+        Flow::Cancel
+    }
+}
+
+/// Place `otherside_portal[axis=...]` in every interior cell of `geom`.
+fn fill_portal(host: &mut dyn ServerHost, level: LevelRef, geom: &PortalGeom) -> bool {
+    let Some(block) = host.block_key(runtime::PORTAL_BLOCK) else {
+        return false;
+    };
+    let Some(default) = host.block_state_default(block) else {
+        return false;
+    };
+    let facts: &dyn mod_api::Host = &*host;
+    let states = facts.block_states();
+    let Ok(state) = default.with(&states, "axis", geom.axis.property()) else {
+        return false;
+    };
+    let mut placed = true;
+    for pos in geom.cells() {
+        if level.set_block(host, pos, state, update_flags()).is_err() {
+            placed = false;
+        }
+    }
+    placed
+}
+
+/// Block-update flags for a portal fill (notify neighbours, no re-render
+/// semantics beyond the game's normal sync).
+fn update_flags() -> BlockUpdateFlags {
+    BlockUpdateFlags::NEIGHBORS | BlockUpdateFlags::CLIENTS
+}
+
+/// Take one of `stack` from `hand`; an emptied hand becomes empty.
+fn consume_one(
+    host: &mut dyn ServerHost,
+    living: mod_api::LivingRef,
+    hand: Hand,
+    stack: Option<&mod_api::ItemStack>,
+) {
+    let Some(stack) = stack else {
+        return;
+    };
+    let left = stack.count().saturating_sub(1);
+    let held = if left == 0 {
+        None
+    } else {
+        let mut held = stack.clone();
+        if held.set_count(left).is_err() {
+            return;
+        }
+        Some(held)
+    };
+    let _ = living.set_hand_item(host, hand, held);
+}
+
+/// The block state at `pos` as a string id, for tests and debugging glue.
+#[allow(dead_code)]
+fn state_id(host: &dyn ServerHost, state: BlockState) -> String {
+    host.block_state_string(state).unwrap_or_default()
+}

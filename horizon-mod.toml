@@ -1,0 +1,13 @@
+id = "deeperdarker"
+name = "Deeper and Darker"
+version = "0.1.0"
+description = """Deeper and Darker's first Horizon slice: the gloomslate stone line (gloomslate, cobbled, polished, bricks) with its shaped recipes, the Heart of the Deep key item, and Otherside portal formation — use the heart on a reinforced-deepslate frame (2 to 21 wide, 2 to 21 high) to fill it with otherside portal blocks. The Otherside dimension travel, entities, warden gear and the remaining stone families are not in this slice."""
+authors = ["Kyanite Team (upstream)", "Horizon native mod contributors"]
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
