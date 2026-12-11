@@ -60,6 +60,11 @@
 #      gloomslate + 1 sculk_gleam (cross pattern, exact inventory after a
 #      clear, result slot + consumed counts parsed).
 #      SELFTEST=oreline inverts the light-count assertion (FAIL/1).
+#   4h. slice 8 sculkvariants: craft 4 sculk_stone_brick_stairs from 6
+#      sculk_stone_bricks (shaped #/##/###, result slot + consumed counts
+#      parsed); one sculk_stone_coal_ore smelts (furnace, 200t) to exactly
+#      1 minecraft:coal with the ore slot emptied; a variant placed and
+#      read back. SELFTEST=sculkvariants inverts the stairs-count (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -242,6 +247,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:gloomslate_light 1)
     [ "$n" = 0 ] || fail "control game delivered gloomslate_light (count $n)"
+    reply=$(ctl give deeperdarker:sculk_stone_brick_stairs 1 2>&1 || true)
+    echo "  give sculk-brick-stairs reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:sculk_stone_brick_stairs" ;;
+    esac
+    n=$(wait_item deeperdarker:sculk_stone_brick_stairs 1)
+    [ "$n" = 0 ] || fail "control game delivered sculk_stone_brick_stairs (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -649,6 +661,62 @@ fi
 [ "$gleam_after" -eq 0 ] || fail "the light recipe did not consume its 1 sculk_gleam (count $gleam_after)"
 [ "$light_after" -eq $((light_before + 1)) ] || fail "the light recipe did not add exactly 1 gloomslate_light ($light_before -> $light_after)"
 
+echo "== 4h. sculkvariants: brick-stairs craft, coal-ore smelt, variant readback =="
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the sculkvariants phase"
+ctl give deeperdarker:sculk_stone_bricks 6 >/dev/null
+[ "$(wait_item deeperdarker:sculk_stone_bricks 1)" -ge 1 ] || fail "sculk_stone_bricks never reached the inventory"
+bricks_before=$(count_item deeperdarker:sculk_stone_bricks)
+bstairs_before=$(count_item deeperdarker:sculk_stone_brick_stairs)
+echo "  sculk_stone_bricks before: $bricks_before; sculk_stone_brick_stairs before: $bstairs_before"
+fill_grid deeperdarker:sculk_stone_bricks 100 103 104 106 107 108
+ctl wait 10 >/dev/null
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:sculk_stone_brick_stairs 4" ] || fail "6 sculk_stone_bricks did not give deeperdarker:sculk_stone_brick_stairs 4"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+bricks_after=$(count_item deeperdarker:sculk_stone_bricks)
+bstairs_after=$(count_item deeperdarker:sculk_stone_brick_stairs)
+echo "  sculk_stone_bricks: $bricks_before -> $bricks_after; sculk_stone_brick_stairs: $bstairs_before -> $bstairs_after"
+if [ "$SELFTEST" = sculkvariants ]; then
+    [ "$bstairs_after" = "$bstairs_before" ] || fail "selftest: sculk_stone_brick_stairs asserted unchanged but count went $bstairs_before -> $bstairs_after"
+fi
+[ "$bricks_after" -eq $((bricks_before - 6)) ] || fail "the brick-stairs recipe did not consume exactly 6 sculk_stone_bricks ($bricks_before -> $bricks_after)"
+[ "$bstairs_after" -eq $((bstairs_before + 4)) ] || fail "the brick-stairs recipe did not add 4 sculk_stone_brick_stairs ($bstairs_before -> $bstairs_after)"
+
+ctl tp 100 201 102 >/dev/null
+ctl wait 20 >/dev/null
+ctl setblock 104 200 104 minecraft:furnace >/dev/null
+ctl wait 10 >/dev/null
+ctl container 104 200 104 deeperdarker:sculk_stone_coal_ore 1 >/dev/null
+ctl container 104 200 104 minecraft:coal 1 >/dev/null
+ctl wait 5 >/dev/null
+echo "  furnace before: $(ctl container 104 200 104 | jq -c '.slots')"
+ctl wait 260 >/dev/null
+SMELTED=$(ctl container 104 200 104)
+echo "  furnace after 260 ticks: $(jq -c '.slots' <<<"$SMELTED")"
+jq -e '.slots[0] == null and .slots[2].item == "minecraft:coal" and .slots[2].count == 1' \
+    <<<"$SMELTED" >/dev/null || fail "sculk_stone_coal_ore did not smelt to exactly 1 minecraft:coal (ore slot emptied): $SMELTED"
+echo "  smelt: 1 sculk_stone_coal_ore -> 1 minecraft:coal (input consumed)"
+
+ctl setblock 104 200 103 deeperdarker:sculk_stone_brick_stairs >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 104 200 103 2>/dev/null || true)
+echo "  readback sculk_stone_brick_stairs at 104 200 103: $blk"
+case "$blk" in
+    *deeperdarker:sculk_stone_brick_stairs*) ;;
+    *) fail "placed sculk_stone_brick_stairs did not read back: $blk" ;;
+esac
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -784,5 +852,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

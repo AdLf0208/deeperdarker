@@ -762,6 +762,112 @@ pub const ORELINE_LIGHT_RECIPE_ID: &str = "deeperdarker:gloomslate_light";
 /// dead data. The pot block itself is carried.
 pub const ORELINE_BLOCKED_RECIPE_TYPES: &[&str] = &["deeperdarker:gloomslate_pot_recipe"];
 
+/// New blocks declared this slice (the sculk-stone variants + sculk
+/// ores): 19 blockstates measured from the jar — the 15 variant
+/// forms (`sculk_stone_slab/stairs/wall`, cobbled/polished/brick
+/// sculk slab/stairs/wall, `cut_sculk_stone_slab/stairs`,
+/// `sculk_stone_tile_wall`) and the 4 remaining `sculk_stone_*_ore`
+/// blocks (coal, emerald, lapis, redstone). The other sculk bases
+/// and variants were declared in slice 2.
+pub const SCULKVAR_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:sculk_stone_slab",
+    "deeperdarker:sculk_stone_stairs",
+    "deeperdarker:sculk_stone_wall",
+    "deeperdarker:cobbled_sculk_stone_slab",
+    "deeperdarker:cobbled_sculk_stone_stairs",
+    "deeperdarker:cobbled_sculk_stone_wall",
+    "deeperdarker:polished_sculk_stone_slab",
+    "deeperdarker:polished_sculk_stone_stairs",
+    "deeperdarker:polished_sculk_stone_wall",
+    "deeperdarker:sculk_stone_brick_slab",
+    "deeperdarker:sculk_stone_brick_stairs",
+    "deeperdarker:sculk_stone_brick_wall",
+    "deeperdarker:cut_sculk_stone_slab",
+    "deeperdarker:cut_sculk_stone_stairs",
+    "deeperdarker:sculk_stone_tile_wall",
+    "deeperdarker:sculk_stone_coal_ore",
+    "deeperdarker:sculk_stone_emerald_ore",
+    "deeperdarker:sculk_stone_lapis_ore",
+    "deeperdarker:sculk_stone_redstone_ore",
+];
+
+/// The 15 shaped sculk-variant recipes carried from the jar, by
+/// output id (the file name is the output id for each).
+pub const SCULKVAR_SHAPED_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:cobbled_sculk_stone_slab",
+    "deeperdarker:cobbled_sculk_stone_stairs",
+    "deeperdarker:cobbled_sculk_stone_wall",
+    "deeperdarker:cut_sculk_stone_slab",
+    "deeperdarker:cut_sculk_stone_stairs",
+    "deeperdarker:polished_sculk_stone_slab",
+    "deeperdarker:polished_sculk_stone_stairs",
+    "deeperdarker:polished_sculk_stone_wall",
+    "deeperdarker:sculk_stone_brick_slab",
+    "deeperdarker:sculk_stone_brick_stairs",
+    "deeperdarker:sculk_stone_brick_wall",
+    "deeperdarker:sculk_stone_slab",
+    "deeperdarker:sculk_stone_stairs",
+    "deeperdarker:sculk_stone_tile_wall",
+    "deeperdarker:sculk_stone_wall",
+];
+
+/// The 28 stonecutting recipes carried from the jar, by recipe id.
+pub const SCULKVAR_STONECUTTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:cobbled_sculk_stone_slab_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:cobbled_sculk_stone_stairs_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:cobbled_sculk_stone_wall_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:cut_sculk_stone_slab_from_cut_sculk_stone_stonecutting",
+    "deeperdarker:cut_sculk_stone_slab_from_smooth_sculk_stone_stonecutting",
+    "deeperdarker:cut_sculk_stone_stairs_from_cut_sculk_stone_stonecutting",
+    "deeperdarker:cut_sculk_stone_stairs_from_smooth_sculk_stone_stonecutting",
+    "deeperdarker:polished_sculk_stone_slab_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:polished_sculk_stone_slab_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:polished_sculk_stone_stairs_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:polished_sculk_stone_stairs_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:polished_sculk_stone_wall_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:polished_sculk_stone_wall_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_slab_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_slab_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_slab_from_sculk_stone_bricks_stonecutting",
+    "deeperdarker:sculk_stone_brick_stairs_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_stairs_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_stairs_from_sculk_stone_bricks_stonecutting",
+    "deeperdarker:sculk_stone_brick_wall_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_wall_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_brick_wall_from_sculk_stone_bricks_stonecutting",
+    "deeperdarker:sculk_stone_slab_from_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_stairs_from_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_tile_wall_from_cobbled_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_tile_wall_from_polished_sculk_stone_stonecutting",
+    "deeperdarker:sculk_stone_tile_wall_from_sculk_stone_tiles_stonecutting",
+    "deeperdarker:sculk_stone_wall_from_sculk_stone_stonecutting",
+];
+
+/// The 4 smelting recipes carried for the new sculk ores (200 ticks
+/// each), to their parsed vanilla drops.
+pub const SCULKVAR_SMELTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:coal_from_smelting_sculk_stone_coal_ore",
+    "deeperdarker:emerald_from_smelting_sculk_stone_emerald_ore",
+    "deeperdarker:lapis_lazuli_from_smelting_sculk_stone_lapis_ore",
+    "deeperdarker:redstone_from_smelting_sculk_stone_redstone_ore",
+];
+
+/// The 4 blasting recipes carried for the new sculk ores (100 ticks
+/// each), the blast-furnace twins of the smelting rows.
+pub const SCULKVAR_BLASTING_RECIPE_IDS: &[&str] = &[
+    "deeperdarker:coal_from_blasting_sculk_stone_coal_ore",
+    "deeperdarker:emerald_from_blasting_sculk_stone_emerald_ore",
+    "deeperdarker:lapis_lazuli_from_blasting_sculk_stone_lapis_ore",
+    "deeperdarker:redstone_from_blasting_sculk_stone_redstone_ore",
+];
+
+/// Recipe types recorded-not-carried this slice: the jar's 26
+/// Mekanism compatibility recipes outputting these blocks
+/// (15 `mekanism:crushing` + 11 `mekanism:enriching`) belong to
+/// Mekanism, which this port does not carry, and the pin registers
+/// no such loaders (0 grep hits over the pin crates).
+pub const SCULKVAR_BLOCKED_RECIPE_TYPES: &[&str] = &["mekanism:crushing", "mekanism:enriching"];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1154,6 +1260,32 @@ mod tests {
             assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!ECHO_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(!BLOOM_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+        }
+    }
+
+    #[test]
+    fn sculkvariants_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 8): 19 new sculk blockstates
+        // (15 variant forms + 4 sculk_stone_*_ore), 15 shaped +
+        // 28 stonecutting + 4 smelting + 4 blasting recipes carried,
+        // 26 Mekanism compatibility recipes recorded-not-carried.
+        assert_eq!(SCULKVAR_NEW_BLOCK_IDS.len(), 19);
+        assert!(SCULKVAR_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_stone_brick_stairs"));
+        assert!(SCULKVAR_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_stone_coal_ore"));
+        assert!(SCULKVAR_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_stone_tile_wall"));
+        assert!(SCULKVAR_NEW_BLOCK_IDS.contains(&"deeperdarker:cut_sculk_stone_slab"));
+        assert_eq!(SCULKVAR_SHAPED_RECIPE_IDS.len(), 15);
+        assert_eq!(SCULKVAR_STONECUTTING_RECIPE_IDS.len(), 28);
+        assert_eq!(SCULKVAR_SMELTING_RECIPE_IDS.len(), 4);
+        assert_eq!(SCULKVAR_BLASTING_RECIPE_IDS.len(), 4);
+        assert_eq!(
+            SCULKVAR_BLOCKED_RECIPE_TYPES,
+            &["mekanism:crushing", "mekanism:enriching"]
+        );
+        for id in SCULKVAR_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
         }
     }
 

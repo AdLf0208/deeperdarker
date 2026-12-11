@@ -1,11 +1,11 @@
-# Package receipt — deeperdarker 0.1.6
+# Package receipt — deeperdarker 0.1.7
 
 | field | value |
 |---|---|
-| version | `0.1.6` |
+| version | `0.1.7` |
 | file | `deeperdarker.hmod` |
-| bytes | 448,903 |
-| sha256 | `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` |
+| bytes | 510,976 |
+| sha256 | `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` |

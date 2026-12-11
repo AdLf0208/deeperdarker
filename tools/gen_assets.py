@@ -552,6 +552,109 @@ for block, (base, dark) in ORELINE_COLOURS.items():
     put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
     put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
 
+# Slice 8: the sculk-stone variants + sculk ores. Deterministic
+# generated placeholder art, 0 jar-derived bytes. Variant textures
+# reuse the slice-2 sculk family colours; stairs/slab use the vanilla
+# parents; walls are the slice-2/6 post/side multipart; ores are
+# cube_all in the sculk_stone base with the mineral colour dark.
+SCULKVAR_FAMILIES = {
+    "sculk_stone": ("plain", (58, 66, 70), (36, 42, 46)),
+    "cobbled_sculk_stone": ("cobbled", (74, 82, 86), (48, 54, 58)),
+    "polished_sculk_stone": ("plain", (88, 96, 100), (64, 70, 74)),
+    "sculk_stone_bricks": ("bricks", (96, 104, 108), (56, 62, 66)),
+    "sculk_stone_tiles": ("plain", (104, 112, 116), (62, 68, 72)),
+    "cut_sculk_stone": ("plain", (118, 126, 130), (90, 96, 100)),
+}
+
+
+def sculkvar_family(block):
+    if block.startswith("cobbled_sculk_stone"):
+        return "cobbled_sculk_stone"
+    if block.startswith("polished_sculk_stone"):
+        return "polished_sculk_stone"
+    if block.startswith("sculk_stone_brick"):
+        return "sculk_stone_bricks"
+    if block.startswith("sculk_stone_tile"):
+        return "sculk_stone_tiles"
+    if block.startswith("cut_sculk_stone"):
+        return "cut_sculk_stone"
+    return "sculk_stone"
+
+
+def sculkvar_texture(block):
+    kind, base, dark = SCULKVAR_FAMILIES[sculkvar_family(block)]
+    put(f"textures/block/{block}.png", texture(kind, base, dark))
+
+
+for block in (
+    "sculk_stone_stairs", "cobbled_sculk_stone_stairs",
+    "polished_sculk_stone_stairs", "sculk_stone_brick_stairs",
+    "cut_sculk_stone_stairs",
+):
+    sculkvar_texture(block)
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/stairs",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in (
+    "sculk_stone_slab", "cobbled_sculk_stone_slab",
+    "polished_sculk_stone_slab", "sculk_stone_brick_slab",
+    "cut_sculk_stone_slab",
+):
+    sculkvar_texture(block)
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/slab",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in (
+    "sculk_stone_wall", "cobbled_sculk_stone_wall",
+    "polished_sculk_stone_wall", "sculk_stone_brick_wall",
+    "sculk_stone_tile_wall",
+):
+    sculkvar_texture(block)
+    for suffix, tmpl in (("post", "template_wall_post"), ("side", "template_wall_side"), ("side_tall", "template_wall_side_tall")):
+        put(f"models/block/{block}_{suffix}.json", dump({
+            "parent": f"minecraft:block/{tmpl}",
+            "textures": {"wall": f"deeperdarker:block/{block}"},
+        }))
+    put(f"blockstates/{block}.json", dump({"multipart": [
+        {"apply": {"model": f"deeperdarker:block/{block}_post"}, "when": {"up": "true"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 90}, "when": {"east": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 180}, "when": {"south": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 270}, "when": {"west": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True}, "when": {"north": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 90}, "when": {"east": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 180}, "when": {"south": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 270}, "when": {"west": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True}, "when": {"north": "tall"}},
+    ]}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+SCULKVAR_ORE_COLOURS = {
+    "sculk_stone_coal_ore": ((58, 66, 70), (35, 35, 38)),
+    "sculk_stone_emerald_ore": ((58, 66, 70), (64, 196, 94)),
+    "sculk_stone_lapis_ore": ((58, 66, 70), (52, 84, 186)),
+    "sculk_stone_redstone_ore": ((58, 66, 70), (204, 48, 36)),
+}
+for block, (base, dark) in SCULKVAR_ORE_COLOURS.items():
+    put(f"textures/block/{block}.png", texture("cobbled", base, dark))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

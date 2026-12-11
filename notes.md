@@ -7,8 +7,8 @@ Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.6` |
-| package | `deeperdarker.hmod` 0.1.6 (slice 7, 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885`, 1016 entries; see the slice-7 section below) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.7` |
+| package | `deeperdarker.hmod` 0.1.7 (slice 8, 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e`, 1210 entries; see the slice-8 section below) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -78,8 +78,9 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | bloom wood set (blooming_stem, stripped_blooming_stem, bloom_planks + stairs/slab/fence/fence_gate/door/trapdoor/button/pressure_plate/sign+wall/hanging+wall signs, blooming_moss_block, blooming_sculk_stone, potted_blooming_stem) | **tested** (slice 5) — declarations + self-drop loot (potted drops pot+stem, wall signs drop standing) + generated art; stem properties ride the mushroom_stem template's six pipe booleans; planks crafted from 1 stem, stairs shaped craft, moss/sculk/stem placed+readback, axe strip stem→stripped in game. Blooming_sculk_stone loot simplified (see slice-5 section) |
 | gloomslate dressed-stone family (gloomslate/cobbled/polished/brick stairs/slab/wall + brick fence, cut/smooth/tiles bases + variants, chiseled; 26 new blocks) | **tested** (slice 6) — declarations + self-drop loot + generated art; 25 shaped + 46 stonecutting + 2 smelting recipes carried (stonecutting loader verdict in the slice-6 section); tiles crafted from bricks and polished slab crafted/placed in game. Slab loot half-condition simplified (see slice-6 section) |
 | gloomslate ore line (8 `gloomslate_*_ore` blocks, `enriched_gloomslate_bricks`, `gloomslate_light`, `gloomslate_pot`) | **tested** (slice 7) — declarations (`deepslate_*_ore` / `deepslate_bricks` / `glowstone` / `decorated_pot` templates) + loot (8 ore tables transformed to the vanilla alternatives shape; enriched/light/pot simplified self-drop, deviations recorded) + generated art; 8 smelting + 8 blasting ore recipes and the shaped light recipe carried (pot recipe recorded-not-carried, verdict in the slice-7 section); iron ore smelted and blasted to 1 iron ingot, light crafted, ore placed/readback in game |
-| remaining 42 blocks (149 jar blockstate files − 107 declared, measured slice 7: sculk grime/jaw and remaining sculk variants + 4 sculk ores, glowing plants, gloomy geyser/grass/cactus, lite blocks, soundproof glass…) | not ported |
-| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes and the 17 slice-7 oreline recipes (tiles + polished slab + light crafted, one ore smelted and blasted in game; the rest of each family carried, not separately crafted); the sculk chain's smelting/stonecutting/slab/stairs/wall recipes are not carried (their blocks are registered, recipes deferred); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family are not carried (other mods' machine types) |
+| sculk-stone variants + sculk ores (15 variant forms + 4 `sculk_stone_*_ore`) | **tested** (slice 8) — declarations (`deepslate_brick_*` / `deepslate_*_ore` templates) + loot (4 ore tables transformed; variants simplified self-drop, slab half-condition deviation recorded) + generated art; 15 shaped + 28 stonecutting + 4 smelting + 4 blasting recipes carried, 26 Mekanism compat recipes recorded-not-carried (verdict in the slice-8 section); brick stairs crafted, coal ore smelted to 1 coal, variant placed/readback in game |
+| remaining 23 blocks (149 jar blockstate files − 126 declared, measured slice 8: sculk grime + grime bricks/variants, sculk jaw, glowing plants/vines/roots, gloomy geyser/grass/cactus/sculk, ice/lily flowers, infested/porous sculk, lite blocks, soundproof glass) | not ported |
+| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes, the 17 slice-7 oreline recipes and the 51 slice-8 sculkvariants recipes (tiles + polished slab + light + brick stairs crafted, ores smelted/blasted in game; the rest of each family carried, not separately crafted); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family and the 26 Mekanism compatibility recipes for the sculk variants are not carried (other mods' machine types) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
 | block entities (amber, pot, jaw, transmitter, signs) | not ported (need BE parts; later slice) |
@@ -782,22 +783,116 @@ generation `blocked(dimension-otherside-code-job)`, mobs and boats
 `blocked(no-ancient-vase-block-entity)`, catalysis book entry
 `blocked(deeperdarker:catalysis)`.
 
+## Slice 8 — sculk-stone variants + sculk ores (0.1.7)
+
+**Changelog 0.1.7.** The remaining sculk-stone variants and sculk
+ores are carried: 19 new block declarations (the 15 variant forms
+`sculk_stone_slab/stairs/wall`, cobbled/polished/brick sculk
+slab/stairs/wall, `cut_sculk_stone_slab/stairs`,
+`sculk_stone_tile_wall`, and the 4 `sculk_stone_*_ore` blocks
+coal/emerald/lapis/redstone), the jar's 51 recipes for them
+(15 shaped, 28 stonecutting, 4 smelting, 4 blasting), the 4
+transformed ore loot tables, the mineable/pickaxe tag merge, and
+generated art. Declared blocks now 126 of 149 jar blockstates.
+
+**Inventory first (measured on the 1.4.1 jar, with citations).**
+149 jar blockstate files (150 zip entries incl. the directory
+entry); 107 declared after slice 7. The jar-walked undeclared
+failures of the previous slices leave exactly these 19 sculk ids
+— the brief's list, artifact-wins: variant blockstates are slab
+`type=` variants, stairs `facing/half/shape` variants and wall
+`multipart` (up/north/south/east/west) forms; the ores are
+`cube_all`. Ore loot is the vanilla alternatives shape in every
+jar table (silk-touch self, else raw drop: coal for coal;
+emerald for emerald; lapis_lazuli set_count 4-9 for lapis;
+redstone set_count 4-5 with uniform_bonus_count for redstone),
+each with `ore_drops` fortune and explosion decay. Recipes
+re-derived from the jar by output id: 15 shaped (one per variant
+form, patterns `###` / `#  ,## ,###` / `###,###`), 28
+stonecutting (per-form legs from the base/cobbled/polished/
+bricks/tiles/smooth predecessors), and per new ore one smelting
+row (200t) and one blasting row (100t) to the parsed vanilla
+drop (`minecraft:coal`, `minecraft:emerald`,
+`minecraft:lapis_lazuli`, `minecraft:redstone`). Jar lang names
+for all 19 carried.
+
+**Per-recipe verdicts.** 15 shaped **carried**, 28 stonecutting
+**carried** (pin loader registers `minecraft:stonecutting`; the
+prepared 26.3 vanilla `andesite_slab_from_andesite_stonecutting`
+ships the plain-string ingredient/result shape emitted — the
+slice-6 anchor, re-checked), 4 smelting **carried** and 4
+blasting **carried** (pin registers both types; prepared
+`iron_ingot_from_smelting_deepslate_iron_ore` /
+`..._blasting_...` are the shape anchors), 26 compatibility
+recipes **recorded-not-carried** (`mekanism:crushing` x15 +
+`mekanism:enriching` x11 under `recipe/compatibility/mekanism/`,
+outputting these 19 blocks: their types belong to Mekanism,
+which this port does not carry, and `verify_sculkvariants.py`
+greps the pin crates for both type ids — 0 hits — so emitting
+them would ship dead data, the slice-6/7 compat precedent).
+
+**Carry shape + schema validation.** `tools/carry_sculkvariants.py`
+(reproducible, `--check` green: 91 files) validates every
+declaration against the pin before writing: templates must be
+vanilla blocks in the prepared 26.3 facts with an item, only
+closed-schema fields are emitted, and **no `sounds` field is
+emitted** (slice-3 lesson). Templates: the
+`minecraft:deepslate_brick_slab/stairs/wall` family for the 15
+variant forms (the slice-6 dressed precedent — correct slab/
+stairs/wall property shapes), `minecraft:deepslate_coal_ore` /
+`deepslate_emerald_ore` / `deepslate_lapis_ore` /
+`deepslate_redstone_ore` for the ores. Loot: the 4 ore tables are
+the jar tables transformed to the 26.3 shape (the slice-7
+transform); the 15 variants are simplified self-drop (see
+deviations). Generated art: `tools/gen_assets.py --check` green
+(661 files total); jar-derived asset bytes **0**.
+`tools/verify_sculkvariants.py` independently re-derives the
+census from the jar (15+28+4+4 carried, 15+11 compat), checks
+every block declared with a pin-valid template and no `sounds`,
+every recipe pattern/result/count/cookingtime equal and
+plain-string, the compat verdict (jar census, no port files,
+0 pin hits), and every ore loot's silk/raw alternatives — exit 0.
+Carried jar *data* = the 51 recipe files transformed to the 26.3
+shape plus the 4 ore loot tables transformed and the 19 lang
+names; the jar's variant blockstate JSON was measured, not carried.
+
+**TDD.** Red first (`unit-red-sculkvariants.log`, exit 101): the
+census test references `SCULKVAR_NEW_BLOCK_IDS` etc., not found in
+the pre-slice runtime. Green after the carry: **17/17** unit tests (16 prior + `sculkvariants_census_matches_the_jar_inventory`), clippy `-D warnings` clean, fmt clean (one fmt failure caught and fixed mid-slice), all carry/gen/verify checks green, package built twice byte-identical, `check` + `fits` (`11cd443 made for`) green (ladder `check-0.1.7.log`, `CHECK_EXIT:0`).
+Package **0.1.7**: **0.1.7**: 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries). Scoped `BUILD_LOCAL=1` for the
+unit/package/check/fits ladder and the launcher game build only
+(remote launcher measured broken in slice 7: missing
+libxkbcommon-x11); game legs through `build-slot.sh e2e` (kept
+local: `--offscreen` needs a renderer).
+
+**In game (slot-leased launcher legs).** Main (`e2e-main-0.1.7.log`, PASS + EXIT:0): slice-1-7 legs green in the same run (portal, broken frame, gloomslate/sculk/echo/bloom/dressed/oreline recipes, temple gleam 0 -> 8, 44 chest-loot stacks). Sculkvariants set: `sculk_stone_brick_stairs 4` crafted from 6 `sculk_stone_bricks` via `ctl screen` (result slot parsed `deeperdarker:sculk_stone_brick_stairs 4`, bricks 6 -> 0, stairs 0 -> 4); `sculk_stone_coal_ore` smelted in a furnace to exactly 1 `minecraft:coal` with the ore slot emptied (parsed slots `[null,null,{minecraft:coal 1}]`); placed/readback `deeperdarker:sculk_stone_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]` at 104 200 103.
+- Control (`e2e-control-0.1.7.log`, PASS + EXIT:0): unmodded game — `give deeperdarker:sculk_stone_brick_stairs` answered `{"error":"unknown item deeperdarker:sculk_stone_brick_stairs"}`.
+- SELFTEST=sculkvariants (`e2e-selftest-sculkvariants-0.1.7.log`, FAIL + EXIT:1): asserting the stairs count unchanged fails against the real 0 -> 4 craft.
+- No screenshot/visual claim is made (headless legs).
+
+Deviations: variant slab loot is simplified self-drop (the jar's
+half-state loot condition — a double slab drops one — is not
+modelled, slice-6 slab precedent); the 4 new ore loot tables are
+carried transformed (unlike the slice-2 simplified self-drops on
+the iron/copper/gold/diamond sculk ores, the slice-7 precedent
+governs new tables). Standing blocked rows unchanged: natural
+generation `blocked(dimension-otherside-code-job)`, mobs and
+boats `blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`.
+
 ## Next slice
 
-Carry the remaining sculk-stone variants + sculk ores the same way
-— from the coverage table's "remaining 42 blocks" row (149 jar
-blockstate files − 107 declared, measured slice 7): the 15
-variant forms the temple line still lacks (`sculk_stone_slab/
-stairs/wall`, cobbled/polished/brick sculk slab/stairs/wall,
-`cut_sculk_stone_slab/stairs`, `sculk_stone_tile_wall`) and the 4
-remaining `sculk_stone_*_ore` blocks (coal, emerald, lapis,
-redstone), whose iron/copper/gold/diamond siblings were declared
-in slice 2. It fits `content`/`deep` as a data carry like slices
-6–7 (deepslate-brick variant templates, deepslate ore templates,
-jar shaped/stonecutting/smelting/blasting recipes — re-derive the
-exact rows from the jar first). In-game assertion: craft one
-variant (e.g. `sculk_stone_brick_stairs` from sculk bricks) via
-`ctl screen`, smelt one `sculk_stone_*_ore` to its parsed vanilla
-drop via a furnace, place/readback a variant, control refusing
-`sculk_stone_brick_stairs`, SELFTEST inverting the variant count
-to FAIL/EXIT:1.
+Carry the sculk grime line from the coverage table's "remaining
+23 blocks" row (149 jar blockstate files - 126 declared, measured
+slice 8): `sculk_grime`, `sculk_grime_bricks` and its
+slab/stairs/wall forms (5 blocks; `sculk_jaw` in the same row
+stays `blocked(no-sculk-jaw-block-entity)` — it is a BE block).
+It fits `content`/`deep` as a data carry like slices 6-8
+(deepslate-brick variant templates, jar shaped/stonecutting
+recipes — re-derive the exact rows from the jar first).
+In-game assertion: craft one grime variant (e.g.
+`sculk_grime_brick_stairs` from grime bricks) via `ctl screen`
+(output id/count parsed, ingredients consumed), place/readback a
+grime variant, control refusing `sculk_grime_bricks`, SELFTEST
+inverting the variant count to FAIL/EXIT:1.
