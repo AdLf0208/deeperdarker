@@ -188,6 +188,229 @@ fn find_in_plane<F: Fn([i32; 3]) -> Cell>(at: [i32; 3], get: &F, axis: Axis) -> 
     })
 }
 
+/// Ancient temple templates in the jar (`data/deeperdarker/structure/
+/// ancient_temple/`, including the two 1x4x1 mob-spawner templates).
+pub const TEMPLE_TEMPLATE_COUNT: usize = 46;
+/// Template pool files under `worldgen/template_pool/ancient_temple/`.
+pub const TEMPLE_POOL_FILE_COUNT: usize = 9;
+/// Weighted pool elements across those nine files.
+pub const TEMPLE_POOL_ELEMENT_COUNT: usize = 46;
+
+/// Signature block for the placed-temple assertion: it occurs only in
+/// the four start-pool templates, so a successful `/place structure`
+/// must show it.
+pub const TEMPLE_SIGNATURE_BLOCK: &str = "deeperdarker:sculk_gleam";
+/// `sculk_gleam` cells in each start template (`center_0..3`).
+pub const TEMPLE_START_GLEAM_COUNTS: [u32; 4] = [8, 8, 8, 5];
+/// Minimum `TEMPLE_SIGNATURE_BLOCK` cells any start template places.
+pub const TEMPLE_SIGNATURE_MIN: u32 = 5;
+
+/// Every `deeperdarker:` block id the carried temple route references:
+/// the 20 ids in the template palettes plus the three ore outputs only
+/// the degradation processor writes (iron, copper, gold). Each is
+/// registered as content so templates place real blocks instead of the
+/// pin's unknown-block-to-air fallback, and so the processor list
+/// decodes (an unknown block fails the whole list).
+pub const TEMPLE_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:ancient_vase",
+    "deeperdarker:chiseled_sculk_stone",
+    "deeperdarker:crystallized_amber",
+    "deeperdarker:cut_sculk_stone",
+    "deeperdarker:cut_sculk_stone_wall",
+    "deeperdarker:sculk_gleam",
+    "deeperdarker:sculk_stone",
+    "deeperdarker:sculk_stone_bricks",
+    "deeperdarker:sculk_stone_copper_ore",
+    "deeperdarker:sculk_stone_diamond_ore",
+    "deeperdarker:sculk_stone_gold_ore",
+    "deeperdarker:sculk_stone_iron_ore",
+    "deeperdarker:sculk_stone_tile_slab",
+    "deeperdarker:sculk_stone_tile_stairs",
+    "deeperdarker:sculk_stone_tiles",
+    "deeperdarker:sculk_tendrils",
+    "deeperdarker:sculk_tendrils_plant",
+    "deeperdarker:sculk_vines",
+    "deeperdarker:sculk_vines_plant",
+    "deeperdarker:smooth_sculk_stone",
+    "deeperdarker:smooth_sculk_stone_slab",
+    "deeperdarker:smooth_sculk_stone_stairs",
+    "deeperdarker:smooth_sculk_stone_wall",
+];
+
+/// One rule of the jar's `ancient_temple_degradation` processor list,
+/// reduced to the block-level facts the carried list must preserve:
+/// input block, draw probability, output block. State-specific inputs
+/// (stairs facing/half/shape) share an input block here; the carried
+/// JSON keeps the jar's per-state rules.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DegradationRule {
+    pub input_block: &'static str,
+    pub probability: f32,
+    pub output_block: &'static str,
+}
+
+/// The 29 rules of `ancient_temple_degradation.json`, in jar order:
+/// `deepslate_bricks` cracks/polishes/cobbles, brick stairs polish or
+/// cobble per state, tiles crack, cobbled turns to smooth basalt,
+/// vases vanish, sensors/shriekers become veins, raw blocks become
+/// sculk ores and a diamond ore wears back to plain sculk stone.
+pub const DEGRADATION_RULES: &[DegradationRule] = &[
+    DegradationRule {
+        input_block: "minecraft:deepslate_bricks",
+        probability: 0.12,
+        output_block: "minecraft:cracked_deepslate_bricks",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_bricks",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_bricks",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.09,
+        output_block: "minecraft:polished_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_brick_stairs",
+        probability: 0.07,
+        output_block: "minecraft:cobbled_deepslate_stairs",
+    },
+    DegradationRule {
+        input_block: "minecraft:deepslate_tiles",
+        probability: 0.25,
+        output_block: "minecraft:cracked_deepslate_tiles",
+    },
+    DegradationRule {
+        input_block: "minecraft:cobbled_deepslate",
+        probability: 0.05,
+        output_block: "minecraft:smooth_basalt",
+    },
+    DegradationRule {
+        input_block: "deeperdarker:ancient_vase",
+        probability: 0.25,
+        output_block: "minecraft:air",
+    },
+    DegradationRule {
+        input_block: "minecraft:sculk_sensor",
+        probability: 0.1,
+        output_block: "minecraft:sculk_vein",
+    },
+    DegradationRule {
+        input_block: "minecraft:sculk_shrieker",
+        probability: 0.09,
+        output_block: "minecraft:sculk_vein",
+    },
+    DegradationRule {
+        input_block: "minecraft:raw_iron_block",
+        probability: 0.16,
+        output_block: "deeperdarker:sculk_stone_iron_ore",
+    },
+    DegradationRule {
+        input_block: "minecraft:raw_copper_block",
+        probability: 0.16,
+        output_block: "deeperdarker:sculk_stone_copper_ore",
+    },
+    DegradationRule {
+        input_block: "minecraft:raw_gold_block",
+        probability: 0.16,
+        output_block: "deeperdarker:sculk_stone_gold_ore",
+    },
+    DegradationRule {
+        input_block: "deeperdarker:sculk_stone_diamond_ore",
+        probability: 0.7,
+        output_block: "deeperdarker:sculk_stone",
+    },
+    DegradationRule {
+        input_block: "minecraft:diamond_block",
+        probability: 0.5,
+        output_block: "deeperdarker:sculk_stone_diamond_ore",
+    },
+];
+
+/// Degradation rules whose input block is `id`, in jar order.
+#[must_use]
+pub fn rules_for_block(id: &str) -> Vec<&'static DegradationRule> {
+    DEGRADATION_RULES
+        .iter()
+        .filter(|r| r.input_block == id)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -290,5 +513,64 @@ mod tests {
         assert!(is_heart("deeperdarker:heart_of_the_deep"));
         assert!(!is_heart("minecraft:stick"));
         assert!(!is_heart(""));
+    }
+
+    #[test]
+    fn temple_counts_match_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 2): 46 ancient_temple .nbt templates
+        // under data/deeperdarker/structure/ancient_temple/, 9 template
+        // pool files (46 weighted elements in total).
+        assert_eq!(TEMPLE_TEMPLATE_COUNT, 46);
+        assert_eq!(TEMPLE_POOL_FILE_COUNT, 9);
+        assert_eq!(TEMPLE_POOL_ELEMENT_COUNT, 46);
+        assert_eq!(TEMPLE_BLOCK_IDS.len(), 23);
+    }
+
+    #[test]
+    fn degradation_table_matches_the_jar_processor_list() {
+        // ancient_temple_degradation.json: one minecraft:rule processor
+        // with 29 rules (11 random_block_match, 18 random_blockstate_match
+        // counting the vase and sculk_sensor rules).
+        assert_eq!(DEGRADATION_RULES.len(), 29);
+        let bricks: Vec<f32> = rules_for_block("minecraft:deepslate_bricks")
+            .iter()
+            .map(|r| r.probability)
+            .collect();
+        assert_eq!(bricks, vec![0.12, 0.09, 0.07]);
+        let stairs: Vec<&DegradationRule> = rules_for_block("minecraft:deepslate_brick_stairs");
+        assert_eq!(stairs.len(), 16);
+        assert_eq!(stairs.iter().filter(|r| r.probability == 0.09).count(), 8);
+        assert_eq!(stairs.iter().filter(|r| r.probability == 0.07).count(), 8);
+        assert!(DEGRADATION_RULES.iter().any(|r| {
+            r.input_block == "deeperdarker:ancient_vase"
+                && r.output_block == "minecraft:air"
+                && r.probability == 0.25
+        }));
+        assert!(DEGRADATION_RULES.iter().any(|r| {
+            r.input_block == "deeperdarker:sculk_stone_diamond_ore"
+                && r.output_block == "deeperdarker:sculk_stone"
+                && r.probability == 0.7
+        }));
+        assert!(DEGRADATION_RULES.iter().any(|r| {
+            r.input_block == "minecraft:diamond_block"
+                && r.output_block == "deeperdarker:sculk_stone_diamond_ore"
+                && r.probability == 0.5
+        }));
+    }
+
+    #[test]
+    fn signature_block_is_guaranteed_by_every_start_template() {
+        // sculk_gleam occurs only in the four start-pool templates
+        // (center_0..3 carry 8, 8, 8, 5) and no degradation rule reads
+        // or writes it, so a placed temple shows at least 5.
+        assert_eq!(TEMPLE_SIGNATURE_BLOCK, "deeperdarker:sculk_gleam");
+        assert_eq!(TEMPLE_SIGNATURE_MIN, 5);
+        assert_eq!(TEMPLE_START_GLEAM_COUNTS.iter().min(), Some(&5));
+        assert!(
+            DEGRADATION_RULES
+                .iter()
+                .all(|r| r.input_block != TEMPLE_SIGNATURE_BLOCK
+                    && r.output_block != TEMPLE_SIGNATURE_BLOCK)
+        );
     }
 }

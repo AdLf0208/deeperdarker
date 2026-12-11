@@ -1,8 +1,34 @@
 {
   "values": [
-    "deeperdarker:gloomslate",
+    "deeperdarker:ancient_vase",
+    "deeperdarker:chiseled_sculk_stone",
     "deeperdarker:cobbled_gloomslate",
+    "deeperdarker:cobbled_sculk_stone",
+    "deeperdarker:crystallized_amber",
+    "deeperdarker:cut_sculk_stone",
+    "deeperdarker:cut_sculk_stone_wall",
+    "deeperdarker:gleam_gel_block",
+    "deeperdarker:gloomslate",
+    "deeperdarker:gloomslate_bricks",
     "deeperdarker:polished_gloomslate",
-    "deeperdarker:gloomslate_bricks"
+    "deeperdarker:polished_sculk_stone",
+    "deeperdarker:sculk_gleam",
+    "deeperdarker:sculk_stone",
+    "deeperdarker:sculk_stone_bricks",
+    "deeperdarker:sculk_stone_copper_ore",
+    "deeperdarker:sculk_stone_diamond_ore",
+    "deeperdarker:sculk_stone_gold_ore",
+    "deeperdarker:sculk_stone_iron_ore",
+    "deeperdarker:sculk_stone_tile_slab",
+    "deeperdarker:sculk_stone_tile_stairs",
+    "deeperdarker:sculk_stone_tiles",
+    "deeperdarker:sculk_tendrils",
+    "deeperdarker:sculk_tendrils_plant",
+    "deeperdarker:sculk_vines",
+    "deeperdarker:sculk_vines_plant",
+    "deeperdarker:smooth_sculk_stone",
+    "deeperdarker:smooth_sculk_stone_slab",
+    "deeperdarker:smooth_sculk_stone_stairs",
+    "deeperdarker:smooth_sculk_stone_wall"
   ]
 }

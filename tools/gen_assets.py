@@ -101,6 +101,102 @@ put("models/item/heart_of_the_deep.json", dump({
 }))
 
 
+# Slice 2: the sculk-stone line the ancient_temple route references.
+# Deterministic generated placeholder art in the same discipline as
+# slice 1: distinct flat colours per family, vanilla parent models for
+# stairs/slab/wall shapes, cross model for the vines. 0 jar-derived bytes.
+SCULK_COLOURS = {
+    "sculk_stone": ((58, 66, 70), (36, 42, 46)),
+    "cobbled_sculk_stone": ((74, 82, 86), (48, 54, 58)),
+    "polished_sculk_stone": ((88, 96, 100), (64, 70, 74)),
+    "sculk_stone_bricks": ((96, 104, 108), (56, 62, 66)),
+    "sculk_stone_tiles": ((104, 112, 116), (62, 68, 72)),
+    "smooth_sculk_stone": ((112, 120, 124), (84, 90, 94)),
+    "cut_sculk_stone": ((118, 126, 130), (90, 96, 100)),
+    "chiseled_sculk_stone": ((100, 108, 112), (66, 72, 76)),
+    "sculk_gleam": ((140, 160, 190), (96, 118, 150)),
+    "gleam_gel_block": ((120, 180, 150), (76, 130, 102)),
+    "ancient_vase": ((128, 84, 62), (92, 58, 42)),
+    "crystallized_amber": ((190, 130, 60), (140, 92, 36)),
+    "sculk_stone_iron_ore": ((58, 66, 70), (172, 150, 138)),
+    "sculk_stone_copper_ore": ((58, 66, 70), (150, 96, 74)),
+    "sculk_stone_gold_ore": ((58, 66, 70), (214, 176, 84)),
+    "sculk_stone_diamond_ore": ((58, 66, 70), (110, 210, 198)),
+}
+for block, (base, dark) in SCULK_COLOURS.items():
+    kind = "cobbled" if ("cobbled" in block or block.endswith("_ore")) else "plain"
+    put(f"textures/block/{block}.png", texture(kind, base, dark))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cube_all",
+        "textures": {"all": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in ("sculk_stone_tile_stairs", "smooth_sculk_stone_stairs"):
+    base, dark = SCULK_COLOURS["sculk_stone_tiles" if "tile" in block else "smooth_sculk_stone"]
+    put(f"textures/block/{block}.png", texture("plain", base, dark))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/stairs",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in ("smooth_sculk_stone_slab", "sculk_stone_tile_slab"):
+    base, dark = SCULK_COLOURS["smooth_sculk_stone" if block.startswith("smooth") else "sculk_stone_tiles"]
+    put(f"textures/block/{block}.png", texture("plain", base, dark))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/slab",
+        "textures": {"bottom": f"deeperdarker:block/{block}", "side": f"deeperdarker:block/{block}", "top": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in ("cut_sculk_stone_wall", "smooth_sculk_stone_wall"):
+    base, dark = SCULK_COLOURS["cut_sculk_stone" if block.startswith("cut") else "smooth_sculk_stone"]
+    put(f"textures/block/{block}.png", texture("plain", base, dark))
+    for suffix, tmpl in (("post", "template_wall_post"), ("side", "template_wall_side"), ("side_tall", "template_wall_side_tall")):
+        put(f"models/block/{block}_{suffix}.json", dump({
+            "parent": f"minecraft:block/{tmpl}",
+            "textures": {"wall": f"deeperdarker:block/{block}"},
+        }))
+    put(f"blockstates/{block}.json", dump({"multipart": [
+        {"apply": {"model": f"deeperdarker:block/{block}_post"}, "when": {"up": "true"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 90}, "when": {"east": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 180}, "when": {"south": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True, "y": 270}, "when": {"west": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side", "uvlock": True}, "when": {"north": "low"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 90}, "when": {"east": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 180}, "when": {"south": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True, "y": 270}, "when": {"west": "tall"}},
+        {"apply": {"model": f"deeperdarker:block/{block}_side_tall", "uvlock": True}, "when": {"north": "tall"}},
+    ]}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}_post"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+for block in ("sculk_vines", "sculk_vines_plant", "sculk_tendrils", "sculk_tendrils_plant"):
+    put(f"textures/block/{block}.png", texture("portal", (40, 90, 110), (24, 56, 70)))
+    put(f"models/block/{block}.json", dump({
+        "parent": "minecraft:block/cross",
+        "textures": {"cross": f"deeperdarker:block/{block}"},
+    }))
+    put(f"blockstates/{block}.json", dump({"variants": {"": {"model": f"deeperdarker:block/{block}"}}}))
+    put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
+    put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
+
+# Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
+put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
+put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))
+put("models/item/gleam_gel.json", dump({
+    "parent": "minecraft:item/generated",
+    "textures": {"layer0": "deeperdarker:item/gleam_gel"},
+}))
+
+
 def main():
     check = "--check" in sys.argv
     bad = []

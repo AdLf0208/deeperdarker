@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The SDK ladder for this port, inside one build-slot lease (slice 2):
+#
+#   BUILD_LOCAL=1 ports/tools/build-slot.sh run --job slice-deeperdarker \
+#       --port ports/deeperdarker --step build -- bash ports/deeperdarker/tools/check.sh
+#
+# BUILD_LOCAL=1 is scoped to this ladder's unit/package/check/fits steps:
+# the remote runner's synced copy lacks `.horizon/sdk` (slice-1 finding).
+# The game legs run through launcher-game + slot lease with it unset.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+export PATH="/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/bin/horizon-11cd443:$PATH"
+export HORIZON_SDK_BASE="${HORIZON_SDK_BASE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/sdk/11cd443/channel}"
+export TMPDIR="${TMPDIR:-$PWD/target/tmp}"
+mkdir -p "$TMPDIR"
+
+status=0
+step() {
+    echo "== $*"
+    "$@" || status=1
+}
+
+step env CARGO_INCREMENTAL=0 cargo test --offline
+step env CARGO_INCREMENTAL=0 cargo clippy --offline --all-targets -- -D warnings
+step env CARGO_INCREMENTAL=0 cargo fmt --check
+step python3 tools/carry_temple.py --check
+step python3 tools/gen_assets.py --check
+step python3 tools/verify_temple.py
+
+# `cargo test` writes a root Cargo.lock, and the packer would ship it.
+rm -f Cargo.lock
+step env CARGO_INCREMENTAL=0 cargo horizon-mod build
+cp target/horizon-mod/deeperdarker.hmod ./deeperdarker.hmod || status=1
+step sha256sum deeperdarker.hmod
+
+step cargo horizon-mod check deeperdarker.hmod
+step cargo horizon-mod fits deeperdarker.hmod --build 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be
+
+rm -f Cargo.lock
+step env CARGO_INCREMENTAL=0 cargo horizon-mod build
+if cmp -s target/horizon-mod/deeperdarker.hmod ./deeperdarker.hmod; then
+    echo "== rebuild byte-identical"
+else
+    echo "== REBUILD DIFFERS"
+    status=1
+fi
+
+echo "== package"
+stat -c '%s bytes  %n' deeperdarker.hmod || status=1
+sha256sum deeperdarker.hmod || status=1
+python3 -c 'import sys,zipfile; print(f"{len(zipfile.ZipFile(sys.argv[1]).namelist())} entries")' deeperdarker.hmod || status=1
+echo "CHECK_EXIT:$status"
+exit $status

@@ -15,11 +15,26 @@
 #   3. a frame missing its top bar forms nothing and keeps the heart
 #      (differential control);
 #   4. the carried shaped recipe crafts 4 polished_gloomslate from 4
-#      cobbled_gloomslate at a crafting table, ingredients consumed.
+#      cobbled_gloomslate at a crafting table, ingredients consumed;
+#   5. slice 2: `/place structure deeperdarker:ancient_temple` at a fresh
+#      anchor (400,64,400): deeperdarker:sculk_gleam counts 0 in the
+#      search volume before, >= 5 after. Threshold derived from the
+#      templates before playing: gleam occurs only in the four start-pool
+#      templates (center_0..3 carry 8, 8, 8, 5) and no degradation rule
+#      reads or writes it, so 5 is guaranteed if the start piece placed.
+#      Counts use ctl blocks 32x32x32 boxes over x/z ±32 around the
+#      anchor, y[-64,159] (the /place sampled start height is not the
+#      requested y — the MSS lesson — so the volume is tall, not tight);
+#   6. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
+#      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
+#      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
+#      ingredients consumed.
 #
 # CONTROL=1 with CONTROL_GAME=<shared unmodded game>: the same give/setblock
-# must be refused (the ids do not exist without the mod).
+# and the temple place must be refused (the ids do not exist without the mod).
 # SELFTEST=1 asserts the filled cell is air, so the run must FAIL (EXIT:1).
+# SELFTEST=structure asserts the placed temple left no sculk_gleam, so the
+# run must FAIL (EXIT:1) at phase 5.
 set -euo pipefail
 
 CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
@@ -88,6 +103,18 @@ fill_grid() { # item slot...
     done
 }
 block_at() { ctl block "$1" "$2" "$3" 2>/dev/null || ctl command "execute run setblock $1 $2 $3 minecraft:air" >/dev/null; }
+box_count() { # block ax az: sum over x[ax-32,ax+31] z[az-32,az+31] y[-64,159], in 32^3 boxes
+    local block=$1 ax=$2 az=$3 total=0 bx bz y1 c
+    for bx in $((ax - 32)) "$ax"; do
+        for bz in $((az - 32)) "$az"; do
+            for y1 in -64 -32 0 32 64 96 128; do
+                c=$(ctl blocks "$bx" "$y1" "$bz" $((bx + 31)) $((y1 + 31)) $((bz + 31)) | jq -r --arg b "$block" '.counts[$b] // 0')
+                total=$((total + c))
+            done
+        done
+    done
+    echo "$total"
+}
 
 cleanup() {
     rc=$?
@@ -127,7 +154,19 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:heart_of_the_deep 1)
     [ "$n" = 0 ] || fail "control game delivered the heart (count $n)"
-    echo "PASS: control game refuses deeperdarker ids (heart count 0)"
+    ctl tp 400 80 400 >/dev/null
+    ctl wait 40 >/dev/null
+    reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
+    echo "  place structure reply: $reply"
+    case "$reply" in
+        *"no structure"*) ;;
+        *) fail "control game did not refuse the temple structure: $reply" ;;
+    esac
+    ctl wait 20 >/dev/null
+    gleam=$(box_count deeperdarker:sculk_gleam 400 400)
+    echo "  control gleam count: $gleam"
+    [ "$gleam" = 0 ] || fail "control game placed gleam (count $gleam)"
+    echo "PASS: control game refuses deeperdarker ids (heart count 0) and the temple structure (gleam count 0)"
     exit 0
 fi
 
@@ -246,5 +285,59 @@ echo "  cobbled: $cobbled_before -> $(count_item deeperdarker:cobbled_gloomslate
 [ "$(count_item deeperdarker:cobbled_gloomslate)" -eq 0 ] || fail "the recipe did not consume its cobbled_gloomslate"
 [ "$(count_item deeperdarker:polished_gloomslate)" -eq $((polished_before + 4)) ] || fail "the recipe did not add 4 polished_gloomslate"
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed)"
+echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
+AX=400; AZ=400
+ctl tp $AX 80 $AZ >/dev/null
+ctl wait 40 >/dev/null
+gleam_before=$(box_count deeperdarker:sculk_gleam $AX $AZ)
+echo "  sculk_gleam before place: $gleam_before"
+[ "$gleam_before" = 0 ] || fail "anchor volume was not gleam-free before placing (count $gleam_before)"
+reply=$(ctl command "place structure deeperdarker:ancient_temple $AX 64 $AZ" 2>&1 || true)
+echo "  place structure reply: $reply"
+ctl wait 60 >/dev/null
+gleam_after=$(box_count deeperdarker:sculk_gleam $AX $AZ)
+tiles_after=$(box_count deeperdarker:sculk_stone_tiles $AX $AZ)
+echo "  sculk_gleam after place: $gleam_after (assert >= 5); sculk_stone_tiles: $tiles_after (informational)"
+if [ "$SELFTEST" = structure ]; then
+    [ "$gleam_after" = 0 ] || fail "selftest: temple asserted gleam-free but count is $gleam_after"
+fi
+[ "$gleam_after" -ge 5 ] || fail "placed temple showed sculk_gleam $gleam_before -> $gleam_after, expected >= 5 from any start template"
+
+echo "== 6. sculk-stone chain recipes + gleam_gel_block =="
+ctl tp 100 201 102 >/dev/null
+ctl wait 20 >/dev/null
+reply=$(ctl interact 100 200 104 2>&1 || true)
+echo "  reopen crafting table: $reply"
+ctl wait 10 >/dev/null
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen its 3x3 grid"
+
+craft_expect() { # ingredient give-n expected-result used-count grid-slots...
+    local ing=$1 give_n=$2 expect=$3 used=$4; shift 4
+    local result_id=${expect%% *} res_want=${expect##* }
+    ctl give "$ing" "$give_n" >/dev/null
+    ctl wait 10 >/dev/null
+    local ing_before res_before
+    ing_before=$(count_item "$ing")
+    res_before=$(count_item "$result_id")
+    fill_grid "$ing" "$@"
+    ctl wait 10 >/dev/null
+    echo "  grid result: $(result_stack) (expected $expect)"
+    [ "$(result_stack)" = "$expect" ] || fail "recipe for $result_id did not give $expect"
+    ctl click-slot 200 shift >/dev/null
+    ctl wait 10 >/dev/null
+    echo "  $ing: $ing_before -> $(count_item "$ing"); $result_id: $res_before -> $(count_item "$result_id")"
+    [ "$(count_item "$ing")" -eq $((ing_before - used)) ] || fail "recipe for $result_id did not consume its $ing"
+    [ "$(count_item "$result_id")" -eq $((res_before + res_want)) ] || fail "recipe for $result_id did not add $res_want"
+    ctl close >/dev/null
+    ctl wait 5 >/dev/null
+    ctl interact 100 200 104 >/dev/null 2>&1 || true
+    ctl wait 10 >/dev/null
+}
+
+craft_expect deeperdarker:cobbled_sculk_stone 4 "deeperdarker:polished_sculk_stone 4" 4 100 101 103 104
+craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_bricks 4" 4 100 101 103 104
+craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
+craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
+
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), temple placed (sculk_gleam >= 5 over 0)"
 exit 0
