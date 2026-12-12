@@ -1044,6 +1044,60 @@ pub const GRASSLILY_BLOCKED_BEHAVIOURS: &[&str] = &[
     "blocked(no-ice-lily-entity-inside)",
 ];
 
+/// New blocks declared this slice (the gloomy-cactus /
+/// lily-flower pair): the 2 blockstates measured from the jar —
+/// `gloomy_cactus` (`""`-variant over its inherited `age`
+/// states, survives-explosion loot; dedicated `CactusBlock`
+/// subclass, `DDBlocks` plain `DeferredBlock<Block>`) and
+/// `lily_flower` (`""`-variant, `waterlogged` form,
+/// survives-explosion loot; dedicated `FlowerBlock` subclass
+/// with a static `WATERLOGGED` property, also plain
+/// `DeferredBlock<Block>`). `gloomy_cactus` rides the
+/// `minecraft:cactus` template (its state set is exactly
+/// `{age}` and its growth/prick behaviour is the pin's
+/// `CactusBlock` class behaviour, which the jar class inherits
+/// without a tick override); `lily_flower` rides
+/// `minecraft:poppy` plus its own `waterlogged` boolean through
+/// the pin's `state_properties` channel (no `FlowerBlock`
+/// template carries that property). `sculk_jaw` is not in this
+/// list (blocked, no block entity).
+pub const CACTUSFLOWER_NEW_BLOCK_IDS: &[&str] =
+    &["deeperdarker:gloomy_cactus", "deeperdarker:lily_flower"];
+
+/// Recipes carried for this pair: exactly 1. The jar walk (every
+/// `recipe/**` file in every namespace, 389 files) found one
+/// recipe naming either id — the vanilla-namespace smelting
+/// `minecraft:orange_dye` (1 `gloomy_cactus` -> 1 orange dye).
+/// The packager refuses vanilla-namespace recipe files
+/// (measured), so it is carried in the mod's own namespace as
+/// `deeperdarker:orange_dye_from_gloomy_cactus` (deviation:
+/// the recipe id differs from the jar's). `lily_flower` has no
+/// jar recipe.
+pub const CACTUSFLOWER_RECIPE_IDS: &[&str] = &["deeperdarker:orange_dye_from_gloomy_cactus"];
+
+/// Behaviour verdicts recorded-not-carried this slice: both
+/// blocks' light levels live only in registration code (no jar
+/// data file carries them; bytecode bodies are not read), so
+/// the blocks carry their templates' emission (0), the
+/// slice-10/11/12/13 precedent; both dedicated classes override
+/// their survival rules (`canSurvive` / `mayPlaceOn`,
+/// signature-measured), so their custom placement soils stay
+/// blocked while the template soils ride; `LilyFlowerBlock`
+/// has no `useItemOn` — its custom interaction is
+/// `LilyFlowerItem.useOn` on the item side (signature only,
+/// body unread), distinct from `IceLilyBlock`'s blocked
+/// block-side `useItemOn`, and stays blocked with no pin
+/// expression claimed; and the flower's suspicious-stew effect
+/// identity lives in unread registration code, so the poppy
+/// template's effect rides.
+pub const CACTUSFLOWER_BLOCKED_BEHAVIOURS: &[&str] = &[
+    "blocked(no-measured-light-level)",
+    "blocked(no-gloomy-cactus-placement-soil)",
+    "blocked(no-lily-flower-placement-soil)",
+    "blocked(no-lily-flower-item-use-on)",
+    "blocked(no-measured-lily-flower-effect)",
+];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1630,6 +1684,46 @@ mod tests {
             );
             assert!(
                 !LITEBLOCKS_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+            assert!(
+                !GLOOMGLASS_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+        }
+    }
+
+    #[test]
+    fn cactusflower_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 14): 2 blockstates
+        // (`gloomy_cactus` ""-variant, age property from its
+        // CactusBlock base, survives-explosion loot;
+        // `lily_flower` ""-variant, waterlogged property,
+        // survives-explosion loot). Recipes: exactly 1 jar recipe
+        // names either id across every recipe subtree — the
+        // vanilla-namespace smelting `minecraft:orange_dye`
+        // (gloomy_cactus -> orange_dye); lily_flower has none.
+        assert_eq!(CACTUSFLOWER_NEW_BLOCK_IDS.len(), 2);
+        assert!(CACTUSFLOWER_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomy_cactus"));
+        assert!(CACTUSFLOWER_NEW_BLOCK_IDS.contains(&"deeperdarker:lily_flower"));
+        assert!(!CACTUSFLOWER_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
+        assert_eq!(
+            CACTUSFLOWER_RECIPE_IDS,
+            &["deeperdarker:orange_dye_from_gloomy_cactus"]
+        );
+        assert_eq!(
+            CACTUSFLOWER_BLOCKED_BEHAVIOURS,
+            &[
+                "blocked(no-measured-light-level)",
+                "blocked(no-gloomy-cactus-placement-soil)",
+                "blocked(no-lily-flower-placement-soil)",
+                "blocked(no-lily-flower-item-use-on)",
+                "blocked(no-measured-lily-flower-effect)",
+            ]
+        );
+        for id in CACTUSFLOWER_NEW_BLOCK_IDS {
+            assert!(
+                !GRASSLILY_NEW_BLOCK_IDS.contains(id),
                 "{id} double-declared"
             );
             assert!(

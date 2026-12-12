@@ -1,14 +1,14 @@
 # deeperdarker — Deeper and Darker for Horizon
 
-Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying the gloomslate stone line, the Heart of the Deep key item, and Otherside portal formation (native rule). Slice 2 (0.1.1): the ancient_temple structure data route (46 templates, 9 jigsaw pools, degradation processor) and the sculk-stone block line it references. Slice 10 (0.1.9): the glowing vegetation set (6 blocks + `bloom_berries`). Slice 11 (0.1.10): the lite-block pair (`lite_block`, `bordered_lite_block`) plus the standalone `lite` item. Slice 12 (0.1.11): `gloomy_sculk` + `soundproof_glass`. Slice 13 (0.1.12): `gloomy_grass` + `ice_lily`. Everything else is classified below.
+Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying the gloomslate stone line, the Heart of the Deep key item, and Otherside portal formation (native rule). Slice 2 (0.1.1): the ancient_temple structure data route (46 templates, 9 jigsaw pools, degradation processor) and the sculk-stone block line it references. Slice 10 (0.1.9): the glowing vegetation set (6 blocks + `bloom_berries`). Slice 11 (0.1.10): the lite-block pair (`lite_block`, `bordered_lite_block`) plus the standalone `lite` item. Slice 12 (0.1.11): `gloomy_sculk` + `soundproof_glass`. Slice 13 (0.1.12): `gloomy_grass` + `ice_lily`. Slice 14 (0.1.13): `gloomy_cactus` + `lily_flower`. Everything else is classified below.
 
 | | |
 |---|---|
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.12` |
-| package | `deeperdarker.hmod` 0.1.12 (slice 13, 557,784 B, SHA-256 `34d5b71a994d0567f24d9c832bbed1409304523f93d56320d5f6bf8d9ca8d3db`, 1362 entries; see the slice-13 section below) · slice 12 0.1.11 was 551,815 B, SHA-256 `47710ee6d27284704b403f62a27b21552548ff90001dd9ef90c1e4f811755cdd`, 1344 entries · slice-11 0.1.10 was 545,895 B, SHA-256 `40308c5dcb6e396bb8fe27896d181d513a8be3fd4f10682d6b86ca80b0d1db29`, 1325 entries · slice-10 0.1.9 was 539,387 B, SHA-256 `f50bc30bf2ab8ede2bae1900ff885a13b96273dfbd20cfad477e22130c5d7384`, 1304 entries · slice-9 0.1.8 was 525,392 B, SHA-256 `9913a64c35ad23e959b04e4f4ac55ecbf8bf96f95353dc5b9bcbe9c1e97e43d3` (1256 entries) · slice-8 0.1.7 was 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.13` |
+| package | `deeperdarker.hmod` 0.1.13 (slice 14, 563,560 B, SHA-256 `a492c8fbfe7dd53f51fc19df6dfed408cb842a1c744f840bed035bd4b2847325`, 1379 entries; see the slice-14 section below) · slice 13 0.1.12 was 557,784 B, SHA-256 `34d5b71a994d0567f24d9c832bbed1409304523f93d56320d5f6bf8d9ca8d3db`, 1362 entries · slice 12 0.1.11 was 551,815 B, SHA-256 `47710ee6d27284704b403f62a27b21552548ff90001dd9ef90c1e4f811755cdd`, 1344 entries · slice-11 0.1.10 was 545,895 B, SHA-256 `40308c5dcb6e396bb8fe27896d181d513a8be3fd4f10682d6b86ca80b0d1db29`, 1325 entries · slice-10 0.1.9 was 539,387 B, SHA-256 `f50bc30bf2ab8ede2bae1900ff885a13b96273dfbd20cfad477e22130c5d7384`, 1304 entries · slice-9 0.1.8 was 525,392 B, SHA-256 `9913a64c35ad23e959b04e4f4ac55ecbf8bf96f95353dc5b9bcbe9c1e97e43d3` (1256 entries) · slice-8 0.1.7 was 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -84,8 +84,9 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | lite-block pair (`lite_block`, `bordered_lite_block`) + `lite` item | **tested** (slice 11) — declarations (`deepslate` templates) + transformed self-drop loot + generated art; `lite` declared (jar `DDItems` + item model/lang census); 3 jar recipes carried (2x2 compression, shapeless decompression, bordered cross) and all crafted in game; pickaxe tag gains `bordered_lite_block` only (jar-exact); `enriched_gloomslate_bricks` loot now transformed (cobbled + 1-in-5 `lite`) and mining-proven. Light levels `blocked(no-measured-light-level)` (see slice-11 section) |
 | gloomy_sculk + soundproof_glass | **tested** (slice 12) — declarations (`sculk` / `glass` templates) + transformed loot (gloomy: single silk-touch-gated pool, no else pool; soundproof: survives-explosion self-drop) + generated art; hoe tag gains `gloomy_sculk`, `impermeable`/`occludes_vibration_signals`/`c:glass_blocks` tags carry `soundproof_glass`; the jar's 1 shaped soundproof recipe crafted in game, gloomy mined without silk touch drops nothing (parsed `"drops":{}`), soundproof mined drops itself. Gloomy bonemeal spread `blocked(no-gloomy-sculk-bonemeal-spread)`, light levels `blocked(no-measured-light-level)`, pneumaticcraft compat entry `blocked(pneumaticcraft:heat_properties)` (see slice-12 section) |
 | gloomy_grass + ice_lily | **tested** (slice 13) — declarations (`short_grass` template; `lily_pad` template plus own `has_flower` boolean via the pin's `state_properties` channel) + transformed loot (gloomy: shears-gated self-drop, no else pool; ice_lily: survives-explosion self-drop) + generated art; axe tag gains both ids and the `inside_step_sound_blocks`/`sword_efficient` families slice 10 left incomplete are now carried whole per the jar lists; 0 jar recipes for either block (census across every recipe subtree). Custom placement soils and ice_lily's `useItemOn`/`entityInside` interactions `blocked(...)`, light levels `blocked(no-measured-light-level)` (see slice-13 section) |
-| remaining 6 blocks (149 jar blockstate files − 143 declared, measured slice 13: `gloomy_cactus`, `gloomy_geyser`, `infested_sculk`, `lily_flower`, `porous_sculk_gleam`, `sculk_jaw`; sculk jaw `blocked(no-sculk-jaw-block-entity)`) | not ported (sculk_jaw blocked as noted) |
-| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes, the 17 slice-7 oreline recipes, the 51 slice-8 sculkvariants recipes and the 9 slice-9 grime recipes, and 0 slice-10 glowing-vegetation recipes (the jar ships none for that family, measured across every recipe subtree), the 3 slice-11 lite recipes (all three crafted in game; the enriched_gloomslate_bricks loot table is also carried transformed since slice 11), and the 1 slice-12 soundproof_glass recipe (crafted in game; gloomy_sculk has no jar crafting recipe — its one recipe-subtree hit is a pneumaticcraft heat-properties compat entry, recorded-not-carried), and 0 slice-13 grasslily recipes (the jar ships none for gloomy_grass/ice_lily, measured across every recipe subtree) (tiles + polished slab + light + brick stairs crafted, ores smelted/blasted in game; the rest of each family carried, not separately crafted); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family and the 26 Mekanism compatibility recipes for the sculk variants are not carried (other mods' machine types) |
+| gloomy_cactus + lily_flower | **tested** (slice 14) — declarations (`cactus` template with its `{age}` state; `poppy` template plus own `waterlogged` boolean) + transformed survives-explosion loot for both + generated art; small_flowers block/item tags carry lily_flower whole; the jar's 1 recipe for the pair (vanilla-namespace smelting gloomy_cactus -> orange_dye) carried in the mod's own namespace and smelted in game; createaddition:plants recorded-not-carried (packager refuses third-party namespaces, measured); placement soils, lily_flower item-side useOn and stew effect `blocked(...)`, light levels `blocked(no-measured-light-level)`; cactus growth rides the template class by pin citation, not proven in game (vanilla differential rig failed identically — see slice-14 section) |
+| remaining 4 blocks (149 jar blockstate files − 145 declared, measured slice 14: `gloomy_geyser`, `infested_sculk`, `porous_sculk_gleam`, `sculk_jaw`; sculk jaw `blocked(no-sculk-jaw-block-entity)`) | not ported (sculk_jaw blocked as noted) |
+| remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes, the 17 slice-7 oreline recipes, the 51 slice-8 sculkvariants recipes and the 9 slice-9 grime recipes, and 0 slice-10 glowing-vegetation recipes (the jar ships none for that family, measured across every recipe subtree), the 3 slice-11 lite recipes (all three crafted in game; the enriched_gloomslate_bricks loot table is also carried transformed since slice 11), and the 1 slice-12 soundproof_glass recipe (crafted in game; gloomy_sculk has no jar crafting recipe — its one recipe-subtree hit is a pneumaticcraft heat-properties compat entry, recorded-not-carried), and 0 slice-13 grasslily recipes (the jar ships none for gloomy_grass/ice_lily, measured across every recipe subtree), and the 1 slice-14 cactusflower recipe (the jar's vanilla-namespace smelting `minecraft:orange_dye` for gloomy_cactus, carried in the mod's own namespace as `orange_dye_from_gloomy_cactus` because the packager refuses vanilla-namespace recipe files — measured — and smelted in game; lily_flower has 0 jar recipes in any namespace) (tiles + polished slab + light + brick stairs crafted, ores smelted/blasted in game; the rest of each family carried, not separately crafted); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family and the 26 Mekanism compatibility recipes for the sculk variants are not carried (other mods' machine types) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
 | block entities (amber, pot, jaw, transmitter, signs) | not ported (need BE parts; later slice) |
@@ -1743,28 +1744,275 @@ glowing/lite/gloomglass light levels
 `blocked(deeperdarker:catalysis)`, sculk jaw
 `blocked(no-sculk-jaw-block-entity)`.
 
+## Slice 14 — gloomy_cactus + lily_flower (0.1.13)
+
+**Changelog 0.1.13.** Two more blocks from the remaining-6
+row are carried: `gloomy_cactus` (`minecraft:cactus`
+template) and `lily_flower` (`minecraft:poppy` template plus
+its own `waterlogged` boolean state property), 2 transformed
+loot tables, the small_flowers tag pair, and the jar's one
+recipe for the pair. Declared blocks now 145 of 149 jar
+blockstates (4 remain); `sculk_jaw` stays
+`blocked(no-sculk-jaw-block-entity)`.
+
+**Inventory first (measured on the 1.4.1 jar, with citations;
+full walk in `census-cactusflower-0.1.13.log`).** Both
+blockstates are `""`-variant forms: `gloomy_cactus` model is
+the jar's custom 14-high cutout column (`parent: block/block`
+with side/top textures); `lily_flower` model is
+`minecraft:block/cross` cutout, its item model a generated
+item on the block texture. Lang names: "Gloomy Cactus"
+(block only), "Lily Flower" (block and item). `DDBlocks`
+registers both as `DeferredBlock<Block>` (javap Signature);
+`DDItems` registers `LILY_FLOWER` as `DeferredItem<Item>`.
+Dedicated classes: `GloomyCactusBlock extends CactusBlock`
+(`canSurvive`, `getCollisionShape`/`getShape` over static
+`COLLISION_SHAPE`/`OUTLINE_SHAPE`; no random-tick override)
+and `LilyFlowerBlock extends FlowerBlock` (static
+`BooleanProperty WATERLOGGED`, `mayPlaceOn`,
+`createBlockStateDefinition`, `getStateForPlacement`,
+`getFluidState`; NO `useItemOn` on the block).
+`LilyFlowerItem extends ItemNameBlockItem` with a `useOn`
+override (signature only). Loot: both blocks one
+`survives_explosion` self-drop pool. Tags: jar
+`small_flowers` (block and item) are each exactly
+`[deeperdarker:lily_flower]`; jar `createaddition:plants`
+(item) is `[gloomy_cactus, gloomy_grass, sculk_vines,
+sculk_tendrils]`; the jar NeoForge compostables data map
+carries gloomy_cactus 0.5 and lily_flower 0.65. The jar
+worldgen feature `gloomy_sculk_vegetation` places
+`gloomy_cactus` with `Properties age=0` (weight 1 against
+gloomy_grass 9) — direct evidence the block carries the
+inherited `age` property.
+
+**Correction to the slice-13 census line.** Slice 13's
+next-slice note said both blocks have 0 recipe hits. The
+slice-14 walk (every `recipe/**` file in EVERY namespace,
+389 files: 388 deeperdarker + 1 minecraft) measures exactly
+1 recipe naming either id: `data/minecraft/recipe/
+orange_dye.json`, smelting 1 gloomy_cactus -> 1 orange dye
+(cookingtime 200, experience 1.0) — the jar's
+vanilla-namespace override of the 1.21.1 orange-dye smelting
+recipe. `lily_flower` truly has 0. The artifact wins over
+the note.
+
+**Behaviour verdicts (pin surfaces grepped before carrying).**
+Templates: `gloomy_cactus` rides `cactus` (pin facts:
+`CactusBlock` class, state set exactly `{age}`, item present,
+emission 0). The pin implements `Class::Cactus` growth
+(`level/tick.rs` `cactus_random_tick`, dispatched at
+`tick.rs:398`) and `CactusBlock.entityInside` hurt, so the
+jar class's inherited growth/damage semantics ride the
+template. `lily_flower` rides `poppy` (`FlowerBlock` +
+`VegetationBlock` + `SuspiciousEffectHolder`, no template
+properties, emission 0) plus the pin's own-property channel
+`state_properties` (`content.rs`: "State properties of its
+own, which its template does not have") declaring
+`waterlogged` boolean — the jar-exact `{waterlogged}` set
+(no FlowerBlock template carries `waterlogged` in the facts;
+`hanging_roots` carries it alone but is a ceiling-hanging
+BushBlock, rejected). Deviations: template
+shapes/hardness/sounds ride both declarations (the jar's
+`COLLISION_SHAPE`/`OUTLINE_SHAPE` values and the cactus
+column model are unread/generated); the cactus's generated
+art is a cube_all placeholder, not the jar's 14-high column.
+Blocked pieces: `GloomyCactusBlock.canSurvive` and
+`LilyFlowerBlock.mayPlaceOn` override their templates'
+survival rules (signatures measured), so the custom soils
+stay `blocked(no-gloomy-cactus-placement-soil)` /
+`blocked(no-lily-flower-placement-soil)` while template
+soils ride; `LilyFlowerItem.useOn` (signature only, body
+unread) stays `blocked(no-lily-flower-item-use-on)` — the
+re-check against slice 13's ice_lily verdict: ice_lily's
+blocked piece is the BLOCK's `useItemOn`, lily_flower's
+custom interaction is on the ITEM (`LilyFlowerBlock` has no
+`useItemOn` in its signature listing), so the pair cannot be
+jointly unblocked and each keeps its own piece; the flower's
+suspicious-stew effect identity (constructor `Holder<
+MobEffect>` + duration, signature only) stays
+`blocked(no-measured-lily-flower-effect)` with the poppy
+template's effect riding; light levels for both stay
+`blocked(no-measured-light-level)` (registration code only;
+templates' emission 0, slices 10–13 precedent re-derived).
+Cactus growth: a growth differential (age=15 rig,
+random_tick_speed 0 vs 1000) was attempted for both the mod
+block and a vanilla `minecraft:cactus` differential rig and
+failed identically for both in this harness
+(`diag-cactusgrowth-0.1.13.log`: vanilla rig, above cell air
+at 60t and 180t at speed 1000, FAIL + EXIT:1) — so growth is
+recorded as riding the template's pin behaviour by citation
+only and is NOT claimed proven in game this slice. The
+`age=0`/`age=15` state forms themselves are proven by
+readback below.
+
+**Per-recipe verdicts.** Exactly 1 jar recipe names either
+id across every recipe subtree in every namespace: smelting
+`minecraft:orange_dye` (gloomy_cactus -> orange dye)
+**carried in the mod's own namespace** as
+`deeperdarker:orange_dye_from_gloomy_cactus` (plain-string
+26.3 shape; prepared `coal_from_smelting_coal_ore` anchor).
+Deviation: carrying it at its jar path
+`data/minecraft/recipe/orange_dye.json` is impossible — the
+packager refuses vanilla-namespace recipe files (measured:
+`cargo horizon-mod build` errors "a mod adds files in its
+own namespaces ... to vanilla and convention (c) tags, ..."
+on that path). In 26.3 the vanilla tulip route is the
+separate shapeless `orange_dye_from_orange_tulip`, so the
+own-namespace smelting recipe is additive either way.
+`lily_flower`: **0 recipes** — nothing carried, nothing
+recorded-not-carried on the recipe axis. The 1+0 census is
+re-derived by `verify_cactusflower.py` every ladder run.
+
+**Carry shape + schema validation.**
+`tools/carry_cactusflower.py` (reproducible, `--check`
+green: 8 files) validates every declaration against the pin
+before writing: templates must be vanilla blocks in the
+prepared 26.3 facts with an item and emission 0, the cactus
+template's state set must be exactly `{age}`, the poppy
+template must not already carry `waterlogged`, only
+closed-schema fields are emitted (`template`, `item`,
+`state_properties`, `properties`), and **no `sounds` field
+is emitted** (slice-3 lesson). Loader anchors re-checked in
+the carry: prepared `tinted_glass` (survives_explosion
+object), `coal_from_smelting_coal_ore` (smelting
+plain-string ingredient). Tags: `small_flowers` block+item
+carry the jar's whole lists; `createaddition:plants` is
+**recorded-not-carried** — every member is declared after
+this slice, but it lives in a third-party compat namespace
+and the packager refuses such files (measured on this
+slice's first ladder run, same error shape as the recipe
+path), so slice 13's verdict stands on measured grounds
+(`verify_grasslily.py` updated to assert the refusal). The
+jar compostables data map is likewise not carried (no port
+precedent ships item data-map entries; ice_lily's 0.65 slice
+13 likewise). Generated art: `tools/gen_assets.py --check`
+green (766 files total); jar-derived asset bytes **0**.
+`tools/verify_cactusflower.py` independently re-derives the
+census from the jar (2 blocks, templates + own property,
+1+0 recipes, loot shapes, tag lists, javap signatures incl.
+LilyFlowerBlock's missing useItemOn and LilyFlowerItem's
+useOn, 145/149 declared, sculk_jaw undeclared) — exit 0.
+Predecessor verifiers updated to the new facts (slice-11
+oreline precedent): `verify_grasslily.py` and
+`verify_gloomglass.py` declared count 143 -> 145, and
+verify_grasslily's compat-tag assertion now pins the
+packager refusal. Carried jar *data* = 1 recipe transformed,
+2 loot tables transformed, the small_flowers tag values,
+and 3 lang names; the jar's blockstate/model JSON was
+measured, not carried.
+
+**TDD.** Red first (`unit-red-cactusflower.log`, exit 101):
+the census test references `CACTUSFLOWER_NEW_BLOCK_IDS`
+etc., not found in the pre-slice runtime (7 E0425 errors).
+Green after the carry: **23/23** unit tests (22 prior +
+`cactusflower_census_matches_the_jar_inventory`), clippy
+`-D warnings` clean, fmt clean (one wrapped const caught by
+`fmt --check` and fixed via a slot `cargo fmt` mid-slice),
+all carry/gen/verify checks green, package built twice
+byte-identical, `check` + `fits` (`11cd443 made for`) green
+(ladder `check-0.1.13.log`, `CHECK_EXIT:0`). Two ladder
+attempts ended `CHECK_EXIT:1` on packager namespace refusals
+alone (createaddition, then the vanilla recipe path) before
+the own-namespace carry went green. Package **0.1.13**:
+563,560 B, SHA-256
+`a492c8fbfe7dd53f51fc19df6dfed408cb842a1c744f840bed035bd4b2847325`
+(1379 entries).
+
+**Build-local honesty.** Scoped `BUILD_LOCAL=1` for the
+delivered ladder + launcher `--rebuild` exactly as slices
+8–13 (unit/clippy/fmt/package/check/fits + launcher
+rebuild); the forwarded-leg precedents stand measured from
+slice 11 (unit remote passed; carries fail remote — jar
+absent + PNG zlib mismatch; launcher forwarded stops at
+ALSA/libudev) and were not re-attempted. The e2e legs ran
+local through `build-slot.sh e2e` (`--offscreen` needs a
+renderer, so the slot runner keeps them local).
+
+**In game (slot-leased launcher legs, on the delivered
+0.1.13 bytes).** Main (`e2e-main-0.1.13.log`, PASS +
+EXIT:0): slice-1-13 legs green in the same run (portal,
+broken frame, gloomslate/sculk/echo/bloom/dressed/oreline/
+sculkvariants/grime/glowingveg/liteblocks/gloomglass/
+grasslily recipes and rigs, temple gleam 0 -> 8, 45
+chest-loot stacks). Cactusflower set (phase 4n): readbacks
+parsed `deeperdarker:gloomy_cactus[age=0]` (bare placement)
+at 115 200 102, `gloomy_cactus[age=15]` set explicitly at
+115 200 104, `deeperdarker:lily_flower[waterlogged=false]`
+(bare placement) at 116 200 102 and
+`lily_flower[waterlogged=true]` at 116 200 103 — both jar
+forms for each block. Smelt: furnace slots after 260 ticks
+`[null, null, {minecraft:orange_dye x1}]` (input consumed,
+parsed via `ctl container`) — 1 gloomy_cactus -> 1 orange
+dye. Mining legs in survival, by hand: gloomy_cactus break
+reply carries `"drops":{"deeperdarker:gloomy_cactus":1}` /
+`"picked_up":{...:1}` (count 0 -> 1, cell air);
+lily_flower break reply carries
+`"drops":{"deeperdarker:lily_flower":1}` /
+`"picked_up":{...:1}` (count 0 -> 1, cell air).
+- Control (`e2e-control-0.1.13.log`, PASS + EXIT:0):
+  unmodded game — `give deeperdarker:gloomy_cactus` answered
+  `{"error":"unknown item deeperdarker:gloomy_cactus"}` (and
+  lily_flower likewise), counts 0, temple refused.
+- SELFTEST=cactusflower
+  (`e2e-selftest-cactusflower-0.1.13.log`, FAIL + EXIT:1):
+  "lily_flower asserted unchanged but count went 0 -> 1".
+- Harness fixes this slice (assertions unchanged): the
+  slice-10 berry-pick flake recurred on three attempts
+  (state cleared, no berry item; slices 11–13 precedent)
+  and the new ice_lily drop-scatter flake recurred (drop
+  parsed on the ground off the x=114 platform edge) — the
+  4m platform fill now extends to x=118 and a
+  `tp_to_drop` pickup fallback (console tp onto the parsed
+  on-ground item position from the break reply) was added
+  to the ice/cactus/lily mining legs; the cactus mine leg
+  breaks from above the cell on a stone-backed sand support
+  (unsupported sand fell before mining in two selftest runs,
+  leaving "no block" at the cell; a beside break was
+  obstructed by the support stone — both measured). The
+  growth differential failure is recorded under behaviour
+  verdicts above with its diagnostic log; no assertion was
+  weakened to pass it — the leg was removed, not inverted.
+- No screenshot/visual claim is made (no rendered output
+  inspected; parsed `ctl` replies only).
+
+Deviations: template hardness/sounds/shapes ride both
+declarations; gloomy_cactus's generated art is a cube_all
+placeholder (the jar's 14-high column model and custom
+shape values are not reproduced); its growth/prick
+behaviour rides the cactus template's pin class behaviour
+(cited, not proven in game — see above); lily_flower's
+placement form rides the pin's false-first own-property
+default (jar `getStateForPlacement` body unread); its stew
+effect rides the poppy template's. Standing blocked rows
+unchanged: natural generation and worldgen roles
+`blocked(dimension-otherside-code-job)`, glowing/lite/
+gloomglass/grasslily light levels
+`blocked(no-measured-light-level)`, mobs and boats
+`blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`, sculk jaw
+`blocked(no-sculk-jaw-block-entity)`.
+
 ## Next slice
 
-Carry `gloomy_cactus` + `lily_flower` from the coverage
-table's "remaining 6 blocks" row (149 jar blockstate files -
-143 declared, measured slice 13): both sit in the jar's
-vegetation neighbourhood and were census-walked this slice
-(`gloomy_cactus` `""`-variant with loot and 0 recipe hits,
-dedicated `GloomyCactusBlock`; `lily_flower` `""`-variant
-with loot and 0 recipe hits, `LilyFlowerBlock extends
-FlowerBlock` with a `WATERLOGGED` property plus
-`LilyFlowerItem`) — templates, tags and behaviour verdicts
-re-derived from the jar first (javap signatures,
-blockstates, loot, recipes), with `lily_flower` re-checked
-against ice_lily's blocked `useItemOn` piece (whether the
-pair can be jointly assessed from signatures/data alone, or
-stays `blocked(no-ice-lily-use-item-on)`). It fits
-`content`/`deep` as a plain block carry like slices 10–13.
-In-game assertion: place/readback each form parsed (state as
-the jar declares), craft any jar recipes `ctl screen` finds
-(output id/count parsed, ingredients consumed) or prove the
-0-recipe verdict by census, a mining leg per jar loot table
-where cheap, control refusing `deeperdarker:gloomy_cactus`
-on the unmodded game, SELFTEST inverting a count to
-FAIL/EXIT:1. `sculk_jaw` in the same row stays
-`blocked(no-sculk-jaw-block-entity)`.
+Carry the next pair from the coverage table's "remaining 4
+blocks" row (149 jar blockstates − 145 declared, measured
+slice 14: `gloomy_geyser`, `infested_sculk`,
+`porous_sculk_gleam`, `sculk_jaw`): census-walk each first
+(javap signatures for `GeyserBlock` and any infested/porous
+classes, blockstates/models, loot, recipes across every
+namespace, tags) and take the plain template carries the
+signatures support — `porous_sculk_gleam` is the likely
+plain-block candidate by name neighbourhood only (unverified
+until walked; the artifact wins), while `gloomy_geyser`'s
+dedicated `GeyserBlock` class and `infested_sculk`'s
+behaviour must be re-derived piece by piece like slices
+10–14. It fits `content`/`deep` as data+logic template
+carries. In-game assertion: place/readback each form parsed
+(state as the jar declares), craft any jar recipes via
+`ctl screen`/furnace (output id/count parsed, ingredients
+consumed) or prove the 0-recipe census verdict in the
+harness log, a mining leg per jar loot table, control
+refusing `deeperdarker:porous_sculk_gleam` on the unmodded
+game, SELFTEST inverting a count to FAIL/EXIT:1.
+`sculk_jaw` stays `blocked(no-sculk-jaw-block-entity)`.

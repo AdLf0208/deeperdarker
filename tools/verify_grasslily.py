@@ -19,7 +19,9 @@ Fails (exit 1) if any census item is missing or undeclared:
   inside_step_sound_blocks carries the jar's whole list
   [glowing_flowers, ice_lily]; sword_efficient carries the jar's
   whole list [glowing_grass, glowing_flowers, gloomy_grass,
-  ice_lily]; the createaddition compat tag is not carried;
+  ice_lily]; the createaddition compat tag stays not carried
+  (slice 14 measured the packager refusing third-party
+  namespaces, even though every member is now declared);
 - behaviour verdicts re-measured from the jar class table (javap
   signature listing only, no bytecode bodies read): DDBlocks
   registers both blocks as DeferredBlock<Block>;
@@ -29,7 +31,8 @@ Fails (exit 1) if any census item is missing or undeclared:
   entityInside, getStateForPlacement, mayPlaceOn, canSurvive and
   state-dependent shapes;
 - remaining count: 149 jar blockstates, port declarations now
-  143 (141 prior + this pair), sculk_jaw still undeclared.
+  145 (141 prior + this pair + the slice-14 cactusflower pair),
+  sculk_jaw still undeclared.
 """
 import json
 import subprocess
@@ -166,8 +169,11 @@ def main():
             errors.append(f"jar {rel} values {jar_vals} != {want} (verdict stale)")
         if port_vals != jar_vals:
             errors.append(f"{rel}: port values {port_vals} != jar {jar_vals}")
-    if (ROOT / "data/createaddition/tags/item/plants.json").exists():
-        errors.append("port wrongly carries the createaddition compat tag")
+    # Slice 14 re-tested this compat tag now that every member
+    # is declared: the packager refuses third-party namespaces
+    # (measured build error), so it stays recorded-not-carried.
+    if (ROOT / COMPAT_TAG).exists():
+        errors.append("port wrongly carries the createaddition compat tag (packager refuses third-party namespaces)")
     compat_vals = json.loads(z.read(COMPAT_TAG))["values"]
     if "deeperdarker:gloomy_grass" not in compat_vals or "deeperdarker:gloomy_cactus" not in compat_vals:
         errors.append(f"jar {COMPAT_TAG} values changed (compat verdict stale): {compat_vals}")
@@ -210,14 +216,15 @@ def main():
             if method not in out:
                 errors.append(f"IceLilyBlock lost {method} (verdict stale)")
 
-    # Remaining count: 149 jar blockstates; declarations now 143.
+    # Remaining count: 149 jar blockstates; declarations now 145
+    # (143 after this pair + the slice-14 cactusflower pair).
     jar_bs = sorted(Path(n).stem for n in names
                     if n.startswith("assets/deeperdarker/blockstates/") and n.endswith(".json"))
     declared = sorted(p.stem for p in (ROOT / "data/deeperdarker/horizon/block").glob("*.json"))
     if len(jar_bs) != 149:
         errors.append(f"jar blockstate count {len(jar_bs)} != 149 (verdict stale)")
-    if len(declared) != 143:
-        errors.append(f"port declared count {len(declared)} != 143 (141 prior + this pair)")
+    if len(declared) != 145:
+        errors.append(f"port declared count {len(declared)} != 145 (141 prior + this pair + slice-14 cactusflower pair)")
     if "sculk_jaw" in declared:
         errors.append("sculk_jaw wrongly declared (stays blocked(no-sculk-jaw-block-entity))")
 
@@ -229,7 +236,7 @@ def main():
     print("verify_grasslily OK: 2 blocks (short_grass template; lily_pad + own has_flower boolean), "
           "0 jar recipes re-derived (census), shears-only gloomy loot + survives-explosion ice_lily loot "
           "transformed, axe/inside_step/sword_efficient tags complete per jar, createaddition compat "
-          "not carried, BushBlock/HAS_FLOWER signatures re-measured, declared 143/149, sculk_jaw still blocked")
+          "refused by the packager (slice 14), BushBlock/HAS_FLOWER signatures re-measured, declared 145/149, sculk_jaw still blocked")
     return 0
 
 

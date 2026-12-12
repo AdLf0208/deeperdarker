@@ -113,6 +113,17 @@
 #      (survives_explosion self-drop). CONTROL refuses
 #      deeperdarker:gloomy_grass on the unmodded game.
 #      SELFTEST=grasslily inverts the ice_lily mined count (FAIL/1).
+#   4n. slice 14 cactusflower: gloomy_cactus (age=0 and age=15
+#      readbacks; growth differential attempted, failed for
+#      vanilla cactus identically — diag log, not claimed) and
+#      lily_flower (waterlogged=false/true readbacks) placed/readback
+#      parsed; the jar's one recipe for the pair smelts in a furnace
+#      (1 gloomy_cactus -> 1 minecraft:orange_dye, input consumed;
+#      lily_flower has 0 jar recipes); mining legs in survival: both
+#      blocks drop themselves (survives_explosion self-drops).
+#      CONTROL refuses deeperdarker:gloomy_cactus on the unmodded
+#      game. SELFTEST=cactusflower inverts the lily_flower mined
+#      count (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -208,6 +219,20 @@ rolled_items() { # <x> <y> <z>
         [ -n "$items" ] && break
     done
     echo "$items"
+}
+tp_to_drop() { # break-reply-json: console-tp onto its first on-ground item
+    # (a mined drop can scatter out of standing pickup range —
+    # slice-11/12 precedent; pickup mechanics only, the count
+    # assertion after it is unchanged)
+    local px py pz py2
+    px=$(jq -r '.on_ground[0].pos[0] // empty' <<<"$1")
+    py=$(jq -r '.on_ground[0].pos[1] // empty' <<<"$1")
+    pz=$(jq -r '.on_ground[0].pos[2] // empty' <<<"$1")
+    [ -n "$px" ] || return 0
+    py2=$(awk -v y="$py" 'BEGIN { print y + 0.5 }')
+    reply=$(ctl command "tp @s $px $py2 $pz" 2>&1 || true)
+    echo "  console tp onto dropped item reply: $reply"
+    ctl wait 20 >/dev/null
 }
 box_count() { # block ax az: sum over x[ax-32,ax+31] z[az-32,az+31] y[-64,159], in 32^3 boxes
     local block=$1 ax=$2 az=$3 total=0 bx bz y1 c
@@ -351,6 +376,20 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:ice_lily 1)
     [ "$n" = 0 ] || fail "control game delivered ice_lily (count $n)"
+    reply=$(ctl give deeperdarker:gloomy_cactus 1 2>&1 || true)
+    echo "  give gloomy-cactus reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:gloomy_cactus" ;;
+    esac
+    n=$(wait_item deeperdarker:gloomy_cactus 1)
+    [ "$n" = 0 ] || fail "control game delivered gloomy_cactus (count $n)"
+    reply=$(ctl give deeperdarker:lily_flower 1 2>&1 || true)
+    echo "  give lily-flower reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:lily_flower" ;;
+    esac
+    n=$(wait_item deeperdarker:lily_flower 1)
+    [ "$n" = 0 ] || fail "control game delivered lily_flower (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -1216,10 +1255,12 @@ ctl command "gamemode creative @s" >/dev/null
 ctl wait 5 >/dev/null
 
 echo "== 4m. grasslily: readbacks (incl. has_flower forms), mining loot legs =="
-# Extend the stone platform one row east for the grasslily rigs:
+# Extend the stone platform east for the grasslily rigs (to x=118
+# since slice 14: mined drops scatter ~3 blocks east and fell off
+# the x=114 edge twice — measured flakes, assertions unchanged):
 # a dirt pad under gloomy_grass (the short_grass template's soil)
 # and water under the ice_lily cells (the lily_pad template's).
-ctl fill 113 199 98 114 199 104 stone >/dev/null
+ctl fill 113 199 98 118 199 104 stone >/dev/null
 ctl setblock 113 199 102 minecraft:dirt >/dev/null
 ctl setblock 113 199 103 minecraft:dirt >/dev/null
 ctl setblock 114 199 102 minecraft:water >/dev/null
@@ -1340,6 +1381,7 @@ echo "  tp beside ice_lily reply: $reply"
 ctl wait 10 >/dev/null
 reply=$(ctl break 114 200 102 2>&1 || true)
 echo "  break ice_lily reply: $reply"
+ice_reply=$reply
 ctl wait 20 >/dev/null
 blk=$(ctl block 114 200 102 2>/dev/null || true)
 case "$blk" in
@@ -1351,6 +1393,7 @@ case "$blk" in
         ctl wait 10 >/dev/null
         reply=$(ctl break 114 200 102 2>&1 || true)
         echo "  break ice_lily reply (retry): $reply"
+        ice_reply=$reply
         ctl wait 20 >/dev/null
         ;;
 esac
@@ -1360,6 +1403,11 @@ if [ "$ice_mined" -le "$ice_before" ]; then
     reply=$(ctl command "tp @s 114.5 200 102.5" 2>&1 || true)
     echo "  console tp onto ice_lily cell reply: $reply"
     ctl wait 10 >/dev/null
+    ice_mined=$(wait_item deeperdarker:ice_lily $((ice_before + 1)))
+fi
+if [ "$ice_mined" -le "$ice_before" ]; then
+    echo "  ice_lily drop still not picked up; console tp onto the parsed drop position and retry"
+    tp_to_drop "$ice_reply"
     ice_mined=$(wait_item deeperdarker:ice_lily $((ice_before + 1)))
 fi
 echo "  ice_lily mining: $ice_before -> $ice_mined"
@@ -1372,6 +1420,180 @@ echo "  ice_lily cell after break: $blk"
 case "$blk" in
     *minecraft:air*|*minecraft:water*) ;;
     *) fail "ice_lily cell did not break away: $blk" ;;
+esac
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
+echo "== 4n. cactusflower: readbacks (age/waterlogged forms), orange-dye smelt, mining legs =="
+# Extend the stone platform east for the cactusflower rigs (the
+# 4m fill already reaches x=118; kept for clarity): sand under the
+# gloomy_cactus cells (the cactus template's soil) and dirt under
+# the lily_flower cells (the poppy template's).
+ctl fill 115 199 98 118 199 104 stone >/dev/null
+ctl setblock 115 198 102 minecraft:stone >/dev/null
+ctl setblock 115 199 102 minecraft:sand >/dev/null
+ctl setblock 115 199 103 minecraft:sand >/dev/null
+ctl setblock 116 199 102 minecraft:dirt >/dev/null
+ctl setblock 116 199 103 minecraft:dirt >/dev/null
+ctl wait 10 >/dev/null
+probe gloomy_cactus 115 200 102 "gloomy_cactus (mine leg)"
+blk=$(ctl block 115 200 102 2>/dev/null || true)
+echo "  gloomy_cactus bare-placement readback at 115 200 102: $blk"
+case "$blk" in
+    *age=0*) ;;
+    *) fail "gloomy_cactus bare placement did not read age=0: $blk" ;;
+esac
+probe lily_flower 116 200 102 "lily_flower default form"
+blk=$(ctl block 116 200 102 2>/dev/null || true)
+echo "  lily_flower default readback at 116 200 102: $blk"
+case "$blk" in
+    *waterlogged=false*) ;;
+    *) fail "lily_flower bare placement did not read waterlogged=false: $blk" ;;
+esac
+ctl setblock 116 200 103 "deeperdarker:lily_flower[waterlogged=true]" >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 116 200 103 2>/dev/null || true)
+echo "  lily_flower[waterlogged=true] readback at 116 200 103: $blk"
+case "$blk" in
+    *waterlogged=true*) ;;
+    *) fail "lily_flower did not take waterlogged=true: $blk" ;;
+esac
+
+# Age-form readback: the inherited {age} state set takes age=15.
+# (A growth differential at random_tick_speed 0 vs 1000 was
+# attempted here and failed for vanilla minecraft:cactus in the
+# identical rig — diag-cactusgrowth-0.1.13.log — so cactus growth
+# is not claimed proven in game this slice; it rides the cactus
+# template's pin Class::Cactus behaviour by citation only.)
+ctl setblock 115 198 104 minecraft:stone >/dev/null
+ctl setblock 115 199 104 minecraft:sand >/dev/null
+ctl wait 5 >/dev/null
+ctl setblock 115 200 104 "deeperdarker:gloomy_cactus[age=15]" >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 115 200 104 2>/dev/null || true)
+echo "  gloomy_cactus[age=15] readback at 115 200 104: $blk"
+case "$blk" in
+    *age=15*) ;;
+    *) fail "gloomy_cactus did not take age=15: $blk" ;;
+esac
+
+# The jar's one recipe for this pair: smelting 1 gloomy_cactus ->
+# 1 minecraft:orange_dye (data/minecraft/recipe/orange_dye.json in
+# the jar), input slot emptied. lily_flower has 0 jar recipes.
+ctl tp 100 201 102 >/dev/null
+ctl wait 20 >/dev/null
+ctl setblock 116 200 104 minecraft:furnace >/dev/null
+ctl wait 10 >/dev/null
+ctl container 116 200 104 deeperdarker:gloomy_cactus 1 >/dev/null
+ctl container 116 200 104 minecraft:coal 1 >/dev/null
+ctl wait 5 >/dev/null
+echo "  furnace before: $(ctl container 116 200 104 | jq -c '.slots')"
+ctl wait 260 >/dev/null
+SMELTED=$(ctl container 116 200 104)
+echo "  furnace after 260 ticks: $(jq -c '.slots' <<<"$SMELTED")"
+jq -e '.slots[0] == null and .slots[2].item == "minecraft:orange_dye" and .slots[2].count == 1' \
+    <<<"$SMELTED" >/dev/null || fail "gloomy_cactus did not smelt to exactly 1 minecraft:orange_dye (input consumed): $SMELTED"
+echo "  smelt: 1 gloomy_cactus -> 1 minecraft:orange_dye (input consumed)"
+
+# Mining legs in survival. Both jar tables are survives_explosion
+# self-drops: mined by hand each block drops itself.
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+# Break from above the cell: the sand support is stone-backed
+# (y198) so it cannot fall out from under the cactus (measured:
+# unsupported sand fell before mining in two selftest runs,
+# leaving "no block" at the cell), and a beside-the-cell break
+# raycast was obstructed by that support stone (both measured).
+reply=$(ctl command "tp @s 115.5 202 102.5" 2>&1 || true)
+echo "  console tp above gloomy_cactus cell reply: $reply"
+ctl wait 10 >/dev/null
+reply=$(ctl break 115 200 102 2>&1 || true)
+echo "  break gloomy_cactus reply: $reply"
+cactus_reply=$reply
+ctl wait 20 >/dev/null
+blk=$(ctl block 115 200 102 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  gloomy_cactus cell still stands after first break ($blk); retrying from above"
+        reply=$(ctl command "tp @s 115.5 202 102.5" 2>&1 || true)
+        echo "  console tp above gloomy_cactus cell reply (retry): $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 115 200 102 2>&1 || true)
+        echo "  break gloomy_cactus reply (retry): $reply"
+        cactus_reply=$reply
+        ctl wait 20 >/dev/null
+        ;;
+esac
+cactus_mined=$(wait_item deeperdarker:gloomy_cactus 1)
+if [ "$cactus_mined" -lt 1 ]; then
+    echo "  gloomy_cactus drop not picked up from beside the cell; console tp onto the cell and retry"
+    reply=$(ctl command "tp @s 115.5 200 102.5" 2>&1 || true)
+    echo "  console tp onto gloomy_cactus cell reply: $reply"
+    ctl wait 10 >/dev/null
+    cactus_mined=$(wait_item deeperdarker:gloomy_cactus 1)
+fi
+if [ "$cactus_mined" -lt 1 ]; then
+    echo "  gloomy_cactus drop still not picked up; console tp onto the parsed drop position and retry"
+    tp_to_drop "$cactus_reply"
+    cactus_mined=$(wait_item deeperdarker:gloomy_cactus 1)
+fi
+echo "  gloomy_cactus mining: 0 -> $cactus_mined"
+[ "$cactus_mined" -ge 1 ] || fail "mined gloomy_cactus did not drop itself (survives_explosion self-drop)"
+blk=$(ctl block 115 200 102 2>/dev/null || true)
+echo "  gloomy_cactus cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "gloomy_cactus cell did not break to air: $blk" ;;
+esac
+
+lily_before=$(count_item deeperdarker:lily_flower)
+reply=$(ctl tp 115 200 102 2>&1 || true)
+echo "  tp beside lily_flower reply: $reply"
+ctl wait 10 >/dev/null
+reply=$(ctl break 116 200 102 2>&1 || true)
+echo "  break lily_flower reply: $reply"
+lily_reply=$reply
+ctl wait 20 >/dev/null
+blk=$(ctl block 116 200 102 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  lily_flower cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 115.5 200 102.5" 2>&1 || true)
+        echo "  console tp beside lily_flower cell reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 116 200 102 2>&1 || true)
+        echo "  break lily_flower reply (retry): $reply"
+        lily_reply=$reply
+        ctl wait 20 >/dev/null
+        ;;
+esac
+lily_mined=$(wait_item deeperdarker:lily_flower $((lily_before + 1)))
+if [ "$lily_mined" -le "$lily_before" ]; then
+    echo "  lily_flower drop not picked up from beside the cell; console tp onto the cell and retry"
+    reply=$(ctl command "tp @s 116.5 200 102.5" 2>&1 || true)
+    echo "  console tp onto lily_flower cell reply: $reply"
+    ctl wait 10 >/dev/null
+    lily_mined=$(wait_item deeperdarker:lily_flower $((lily_before + 1)))
+fi
+if [ "$lily_mined" -le "$lily_before" ]; then
+    echo "  lily_flower drop still not picked up; console tp onto the parsed drop position and retry"
+    tp_to_drop "$lily_reply"
+    lily_mined=$(wait_item deeperdarker:lily_flower $((lily_before + 1)))
+fi
+echo "  lily_flower mining: $lily_before -> $lily_mined"
+[ "$lily_mined" -gt "$lily_before" ] || fail "mined lily_flower did not drop itself (survives_explosion self-drop)"
+if [ "$SELFTEST" = cactusflower ]; then
+    [ "$lily_mined" = "$lily_before" ] || fail "selftest: lily_flower asserted unchanged but count went $lily_before -> $lily_mined"
+fi
+blk=$(ctl block 116 200 102 2>/dev/null || true)
+echo "  lily_flower cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "lily_flower cell did not break to air: $blk" ;;
 esac
 ctl command "gamemode creative @s" >/dev/null
 ctl wait 5 >/dev/null
@@ -1511,5 +1733,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), cactusflower (gloomy_cactus age=0/age=15 readbacks, lily_flower waterlogged=false/true readbacks, 1 gloomy_cactus smelted to 1 orange dye with input consumed, both blocks mined drop themselves), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

@@ -836,6 +836,33 @@ put("models/item/ice_lily.json", dump({
 }))
 put("items/ice_lily.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/ice_lily"}}))
 
+# Slice 14: gloomy_cactus + lily_flower. Deterministic generated
+# placeholder art, 0 jar-derived bytes. gloomy_cactus is a cube_all
+# in its own dark-green texture (the jar's custom 14-high column
+# model rides the cactus template's shapes instead; deviation
+# recorded); lily_flower is a cross model in its own pale texture
+# (the jar's cross parent), with the jar's generated item model.
+put("textures/block/gloomy_cactus.png", texture("cobbled", (62, 112, 72), (38, 72, 46)))
+put("models/block/gloomy_cactus.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/gloomy_cactus"},
+}))
+put("blockstates/gloomy_cactus.json", dump({"variants": {"": {"model": "deeperdarker:block/gloomy_cactus"}}}))
+put("models/item/gloomy_cactus.json", dump({"parent": "deeperdarker:block/gloomy_cactus"}))
+put("items/gloomy_cactus.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gloomy_cactus"}}))
+
+put("textures/block/lily_flower.png", texture("portal", (205, 225, 200), (140, 175, 150)))
+put("models/block/lily_flower.json", dump({
+    "parent": "minecraft:block/cross",
+    "textures": {"cross": "deeperdarker:block/lily_flower"},
+}))
+put("blockstates/lily_flower.json", dump({"variants": {"": {"model": "deeperdarker:block/lily_flower"}}}))
+put("models/item/lily_flower.json", dump({
+    "parent": "minecraft:item/generated",
+    "textures": {"layer0": "deeperdarker:block/lily_flower"},
+}))
+put("items/lily_flower.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/lily_flower"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))
