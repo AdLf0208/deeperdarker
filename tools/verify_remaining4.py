@@ -22,7 +22,7 @@ Fails (exit 1) if any census item is missing or undeclared:
   (0 pin hits for that type id); infested_sculk and
   porous_sculk_gleam have 0;
 - tags: hoe gains the three ids (preserve-and-append, jar
-  relative order), sculk_jaw is not added; the
+  relative order), sculk_jaw added last by slice 16; the
   alexsmobs/create/farmersdelight compat tags and the
   deeperdarker worldgen tags are not carried;
 - behaviour verdicts re-measured from the jar class table (javap
@@ -37,7 +37,8 @@ Fails (exit 1) if any census item is missing or undeclared:
   with stealXP (the standing
   `blocked(no-sculk-jaw-block-entity)`);
 - remaining count: 149 jar blockstates, port declarations now
-  148 (145 prior + this row's three), sculk_jaw still undeclared.
+  149 (145 prior + this row's three + the slice-16 sculk_jaw
+  declaration).
 """
 import json
 import subprocess
@@ -181,7 +182,7 @@ def main():
 
     # Tags: jar hoe values contain the three new ids (jar
     # relative order preserved); the port hoe holds them after
-    # the prior members, and does not name sculk_jaw.
+    # the prior members (sculk_jaw appended last by slice 16).
     jar_hoe = json.loads(z.read("data/minecraft/tags/block/mineable/hoe.json"))["values"]
     for v in HOE_NEW:
         if v not in jar_hoe:
@@ -192,8 +193,8 @@ def main():
     for v in HOE_NEW:
         if v not in port_hoe:
             errors.append(f"port hoe tag missing {v}")
-    if "deeperdarker:sculk_jaw" in port_hoe:
-        errors.append("port hoe tag wrongly names sculk_jaw (undeclared)")
+    if "deeperdarker:sculk_jaw" not in port_hoe:
+        errors.append("port hoe tag missing sculk_jaw (slice 16 declared it)")
     if [v for v in port_hoe if v in HOE_NEW] != HOE_NEW:
         errors.append(f"port hoe relative order of the new three is {[v for v in port_hoe if v in HOE_NEW]}, expected {HOE_NEW}")
     # Compat + worldgen tags naming the row: not carried.
@@ -267,16 +268,16 @@ def main():
         if "stealXP" not in out or "storedXP" not in out:
             errors.append("SculkJawBlockEntity lost its XP steal/store signatures (verdict stale)")
 
-    # Remaining count: 149 jar blockstates; declarations now 148.
+    # Remaining count: 149 jar blockstates; declarations now 149.
     jar_bs = sorted(Path(n).stem for n in names
                     if n.startswith("assets/deeperdarker/blockstates/") and n.endswith(".json"))
     declared = sorted(p.stem for p in (ROOT / "data/deeperdarker/horizon/block").glob("*.json"))
     if len(jar_bs) != 149:
         errors.append(f"jar blockstate count {len(jar_bs)} != 149 (verdict stale)")
-    if len(declared) != 148:
-        errors.append(f"port declared count {len(declared)} != 148 (145 prior + this row's three)")
-    if "sculk_jaw" in declared:
-        errors.append("sculk_jaw wrongly declared (stays blocked(no-sculk-jaw-block-entity))")
+    if len(declared) != 149:
+        errors.append(f"port declared count {len(declared)} != 149 (145 prior + this row's three + slice-16 sculk_jaw declaration)")
+    if "sculk_jaw" not in declared:
+        errors.append("sculk_jaw undeclared (slice 16 carries its declaration piece)")
 
     if errors:
         print("verify_remaining4 FAILED:")
@@ -286,9 +287,9 @@ def main():
     print("verify_remaining4 OK: 3 blocks (sculk template; porous + own gel_level enum 0..6), "
           "exactly 1 jar recipe re-derived (pneumaticcraft heat_properties for gloomy_geyser recorded-not-carried; infested/porous 0), "
           "silk-gated loot for gloomy_geyser (self) and infested_sculk (minecraft:sculk) transformed, survives-explosion loot for porous transformed, "
-          "hoe gains the three in jar order (sculk_jaw not added), compat/worldgen tags not carried, "
+          "hoe gains the three in jar order (sculk_jaw appended last by slice 16), compat/worldgen tags not carried, "
           "GeyserBlock/InfestedSculkBlock/PorousSculkGleamBlock/SculkJawBlockEntity signatures re-measured, "
-          "declared 148/149, sculk_jaw still blocked")
+          "declared 149/149 (slice 16 carries sculk_jaw's declaration; its BE pieces stay blocked)")
     return 0
 
 

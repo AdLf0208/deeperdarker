@@ -914,6 +914,34 @@ put("blockstates/porous_sculk_gleam.json", dump({"variants": {
 put("models/item/porous_sculk_gleam.json", dump({"parent": "deeperdarker:block/porous_sculk_gleam_0"}))
 put("items/porous_sculk_gleam.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/porous_sculk_gleam"}}))
 
+# Slice 16: sculk_jaw. Deterministic generated placeholder art,
+# 0 jar-derived bytes. Two cube_top models (side texture shared,
+# top texture per biting value, like the jar's model pair),
+# selected by the declaration's biting state; can_bite shares
+# the model per biting value (the jar's variants key on biting
+# only, expanded here to the declaration's full state set).
+put("textures/block/sculk_jaw_side.png", texture("portal", (44, 62, 66), (28, 40, 44)))
+put("textures/block/sculk_jaw.png", texture("portal", (58, 96, 84), (34, 62, 54)))
+put("textures/block/sculk_jaw_biting.png", texture("portal", (120, 180, 150), (76, 130, 102)))
+put("models/block/sculk_jaw.json", dump({
+    "parent": "minecraft:block/cube_top",
+    "textures": {"side": "deeperdarker:block/sculk_jaw_side",
+                 "top": "deeperdarker:block/sculk_jaw"},
+}))
+put("models/block/sculk_jaw_biting.json", dump({
+    "parent": "minecraft:block/cube_top",
+    "textures": {"side": "deeperdarker:block/sculk_jaw_side",
+                 "top": "deeperdarker:block/sculk_jaw_biting"},
+}))
+put("blockstates/sculk_jaw.json", dump({"variants": {
+    "biting=false,can_bite=false": {"model": "deeperdarker:block/sculk_jaw"},
+    "biting=false,can_bite=true": {"model": "deeperdarker:block/sculk_jaw"},
+    "biting=true,can_bite=false": {"model": "deeperdarker:block/sculk_jaw_biting"},
+    "biting=true,can_bite=true": {"model": "deeperdarker:block/sculk_jaw_biting"},
+}}))
+put("models/item/sculk_jaw.json", dump({"parent": "deeperdarker:block/sculk_jaw"}))
+put("items/sculk_jaw.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/sculk_jaw"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

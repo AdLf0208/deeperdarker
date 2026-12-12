@@ -1,14 +1,14 @@
 # deeperdarker — Deeper and Darker for Horizon
 
-Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying the gloomslate stone line, the Heart of the Deep key item, and Otherside portal formation (native rule). Slice 2 (0.1.1): the ancient_temple structure data route (46 templates, 9 jigsaw pools, degradation processor) and the sculk-stone block line it references. Slice 10 (0.1.9): the glowing vegetation set (6 blocks + `bloom_berries`). Slice 11 (0.1.10): the lite-block pair (`lite_block`, `bordered_lite_block`) plus the standalone `lite` item. Slice 12 (0.1.11): `gloomy_sculk` + `soundproof_glass`. Slice 13 (0.1.12): `gloomy_grass` + `ice_lily`. Slice 14 (0.1.13): `gloomy_cactus` + `lily_flower`. Slice 15 (0.1.14): `gloomy_geyser` + `infested_sculk` + `porous_sculk_gleam` (the remaining-4 row minus blocked `sculk_jaw`). Everything else is classified below.
+Slice 1 (first port): scaffolded `ports/deeperdarker` at pin `11cd443`, carrying the gloomslate stone line, the Heart of the Deep key item, and Otherside portal formation (native rule). Slice 2 (0.1.1): the ancient_temple structure data route (46 templates, 9 jigsaw pools, degradation processor) and the sculk-stone block line it references. Slice 10 (0.1.9): the glowing vegetation set (6 blocks + `bloom_berries`). Slice 11 (0.1.10): the lite-block pair (`lite_block`, `bordered_lite_block`) plus the standalone `lite` item. Slice 12 (0.1.11): `gloomy_sculk` + `soundproof_glass`. Slice 13 (0.1.12): `gloomy_grass` + `ice_lily`. Slice 14 (0.1.13): `gloomy_cactus` + `lily_flower`. Slice 15 (0.1.14): `gloomy_geyser` + `infested_sculk` + `porous_sculk_gleam` (the remaining-4 row minus blocked `sculk_jaw`). Slice 16 (0.1.15): `sculk_jaw` declaration piece (the last blockstate; BE behaviours blocked per piece). Everything else is classified below.
 
 | | |
 |---|---|
 | mod | Deeper and Darker 1.4.1 (NeoForge 1.21.1), KyaniteMods/DeeperAndDarker |
 | class · tier | `content` · `deep` (ledger row; this slice is the overworld-reachable data+logic cut) |
 | licence | **GPL-3.0 rank 1 (copyleft, publishable under GPL-3.0 with source)** — see gate below |
-| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.14` |
-| package | `deeperdarker.hmod` 0.1.14 (slice 15, 574,291 B, SHA-256 `0c95183517fb3936abf8b8faa0658086c94c0e2eb3b7f23d8c7194106dd6b3be`, 1412 entries; see the slice-15 section below) · slice 14 0.1.13 was 563,560 B, SHA-256 `a492c8fbfe7dd53f51fc19df6dfed408cb842a1c744f840bed035bd4b2847325`, 1379 entries · 0.1.13 (slice 14, 563,560 B, SHA-256 `a492c8fbfe7dd53f51fc19df6dfed408cb842a1c744f840bed035bd4b2847325`, 1379 entries; see the slice-14 section below) · slice 13 0.1.12 was 557,784 B, SHA-256 `34d5b71a994d0567f24d9c832bbed1409304523f93d56320d5f6bf8d9ca8d3db`, 1362 entries · slice 12 0.1.11 was 551,815 B, SHA-256 `47710ee6d27284704b403f62a27b21552548ff90001dd9ef90c1e4f811755cdd`, 1344 entries · slice-11 0.1.10 was 545,895 B, SHA-256 `40308c5dcb6e396bb8fe27896d181d513a8be3fd4f10682d6b86ca80b0d1db29`, 1325 entries · slice-10 0.1.9 was 539,387 B, SHA-256 `f50bc30bf2ab8ede2bae1900ff885a13b96273dfbd20cfad477e22130c5d7384`, 1304 entries · slice-9 0.1.8 was 525,392 B, SHA-256 `9913a64c35ad23e959b04e4f4ac55ecbf8bf96f95353dc5b9bcbe9c1e97e43d3` (1256 entries) · slice-8 0.1.7 was 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
+| pin | Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, game 26.3, `api = "0.2"`, version `0.1.15` |
+| package | `deeperdarker.hmod` 0.1.15 (slice 16, 578,415 B, SHA-256 `1a5038a2232e19460c1f436c6ffdb77af7959df3e010695501893e2c31a3bba7`, 1422 entries; see the slice-16 section below) · slice 15 0.1.14 was 574,291 B, SHA-256 `0c95183517fb3936abf8b8faa0658086c94c0e2eb3b7f23d8c7194106dd6b3be`, 1412 entries; see the slice-15 section below · slice 14 0.1.13 was 563,560 B, SHA-256 `a492c8fbfe7dd53f51fc19df6dfed408cb842a1c744f840bed035bd4b2847325`, 1379 entries · 0.1.13 (slice 14, 563,560 B, SHA-256 `a492c8fbfe7dd53f51fc19df6dfed408cb842a1c744f840bed035bd4b2847325`, 1379 entries; see the slice-14 section below) · slice 13 0.1.12 was 557,784 B, SHA-256 `34d5b71a994d0567f24d9c832bbed1409304523f93d56320d5f6bf8d9ca8d3db`, 1362 entries · slice 12 0.1.11 was 551,815 B, SHA-256 `47710ee6d27284704b403f62a27b21552548ff90001dd9ef90c1e4f811755cdd`, 1344 entries · slice-11 0.1.10 was 545,895 B, SHA-256 `40308c5dcb6e396bb8fe27896d181d513a8be3fd4f10682d6b86ca80b0d1db29`, 1325 entries · slice-10 0.1.9 was 539,387 B, SHA-256 `f50bc30bf2ab8ede2bae1900ff885a13b96273dfbd20cfad477e22130c5d7384`, 1304 entries · slice-9 0.1.8 was 525,392 B, SHA-256 `9913a64c35ad23e959b04e4f4ac55ecbf8bf96f95353dc5b9bcbe9c1e97e43d3` (1256 entries) · slice-8 0.1.7 was 510,976 B, SHA-256 `a81b8eb42979e3c4a7c3dd9d29416b0607763187057055c9185d540f8851707e` (1210 entries) · slice-7 0.1.6 was 448,903 B, SHA-256 `104ad64f622acb7220850ecc8d63eea810fa66da722abcaa656acb3a8ee94885` (1016 entries) · slice-6 0.1.5 was 418,751 B, SHA-256 `c84e22199233b8e809c93b822cde393ed86fe144d43454d0fd0fc5d1706443ac` (922 entries) · slice-5 0.1.4 was 334,186 B, SHA-256 `7ea20391cf134929bc75da3aa8c2b47439960d10a52bd1f33db9f996609902f2` (651 entries) · slice-4 0.1.3 was 299,111 B, SHA-256 `c4fffe96c330cf9da50483471debd4947516f49e12f1ef3406bef3e8fe9e8c74` · slice-3 0.1.2 was 251,130 B, SHA-256 `37c71ded5451785a43b3459f4d248f503ab0e42fbf2f92bdd1d006d981647a81` · slice-2 0.1.1 was 234,157 B, SHA-256 `ead738422c7f672c86efb5f6c33b01d4f11046691641458807c4169dc84096ed` · slice-1 0.1.0 was 36,672 B, SHA-256 `8cb9752f7b147fb7465060827001d691385788ea3b563193998d6d4dd2d66a72` |
 | publishable | yes, in principle (GPL-3.0, source travels; maintainer approval still required) — not published by this slice |
 
 ## Skills:
@@ -86,7 +86,7 @@ superpowers/using-superpowers,writing-plans,test-driven-development,systematic-d
 | gloomy_grass + ice_lily | **tested** (slice 13) — declarations (`short_grass` template; `lily_pad` template plus own `has_flower` boolean via the pin's `state_properties` channel) + transformed loot (gloomy: shears-gated self-drop, no else pool; ice_lily: survives-explosion self-drop) + generated art; axe tag gains both ids and the `inside_step_sound_blocks`/`sword_efficient` families slice 10 left incomplete are now carried whole per the jar lists; 0 jar recipes for either block (census across every recipe subtree). Custom placement soils and ice_lily's `useItemOn`/`entityInside` interactions `blocked(...)`, light levels `blocked(no-measured-light-level)` (see slice-13 section) |
 | gloomy_cactus + lily_flower | **tested** (slice 14) — declarations (`cactus` template with its `{age}` state; `poppy` template plus own `waterlogged` boolean) + transformed survives-explosion loot for both + generated art; small_flowers block/item tags carry lily_flower whole; the jar's 1 recipe for the pair (vanilla-namespace smelting gloomy_cactus -> orange_dye) carried in the mod's own namespace and smelted in game; createaddition:plants recorded-not-carried (packager refuses third-party namespaces, measured); placement soils, lily_flower item-side useOn and stew effect `blocked(...)`, light levels `blocked(no-measured-light-level)`; cactus growth rides the template class by pin citation, not proven in game (vanilla differential rig failed identically — see slice-14 section) |
 | gloomy_geyser + infested_sculk + porous_sculk_gleam (the remaining-4 row minus sculk_jaw) | **tested** (slice 15) — declarations (`sculk` template; porous plus own `gel_level` enum 0..6) + transformed loot (geyser: single silk-gated self-drop, no else pool; infested: single silk-gated pool naming `minecraft:sculk`; porous: survives-explosion self-drop) + hoe tag gains the three in jar order + generated art; 0 jar crafting recipes for the three (geyser's one hit is the pneumaticcraft compat entry, recorded-not-carried); geyser/infested mined without silk touch drop nothing, porous mined drops itself in game; geyser animate-tick/step-on, infested step-on/spawn-after-break, porous random-tick/use-item-on/analog-output and all three light levels `blocked(...)` (see slice-15 section) |
-| remaining 1 block (`sculk_jaw`, 149 jar blockstate files − 148 declared, measured slice 15) | blocked(no-sculk-jaw-block-entity) — `BaseEntityBlock` + XP-stealing block entity census-confirmed slice 15; not declared |
+| sculk_jaw (the last blockstate, 149/149 after slice 16) | **tested** (slice 16) — declaration (`sculk` template + own `biting`/`can_bite` booleans) + silk-gated self-drop loot transformed + hoe tag (last) + generated art; bare/`biting=true,can_bite=true`/ore-form readbacks and no-silk mining (drops nothing) in game; 0 jar recipes. Its block-entity behaviours stay blocked per piece — `blocked(no-sculk-jaw-block-entity)`/`-tick`/`-step-on`/`-entity-inside`/`-xp-steal`/`-on-remove`/`-collision-shape`, `blocked(no-measured-light-level)` — pin surfaces exist by symbol but exact semantics are derivation-absent (unread bytecode bodies); its `ore_sculk_jaw` worldgen rides `blocked(dimension-otherside-code-job)` (see slice-16 section) |
 | remaining recipes (685 total incl. compat subtrees) | not ported except the 2 slice-1 shaped recipes, the 4 slice-2 shaped recipes, the 13 slice-4 echo-wood recipes, the 11 slice-5 bloom recipes, the 73 slice-6 dressed-stone recipes, the 17 slice-7 oreline recipes, the 51 slice-8 sculkvariants recipes and the 9 slice-9 grime recipes, and 0 slice-10 glowing-vegetation recipes (the jar ships none for that family, measured across every recipe subtree), the 3 slice-11 lite recipes (all three crafted in game; the enriched_gloomslate_bricks loot table is also carried transformed since slice 11), and the 1 slice-12 soundproof_glass recipe (crafted in game; gloomy_sculk has no jar crafting recipe — its one recipe-subtree hit is a pneumaticcraft heat-properties compat entry, recorded-not-carried), and 0 slice-13 grasslily recipes (the jar ships none for gloomy_grass/ice_lily, measured across every recipe subtree), and the 1 slice-14 cactusflower recipe (the jar's vanilla-namespace smelting `minecraft:orange_dye` for gloomy_cactus, carried in the mod's own namespace as `orange_dye_from_gloomy_cactus` because the packager refuses vanilla-namespace recipe files — measured — and smelted in game; lily_flower has 0 jar recipes in any namespace), and 0 slice-15 remaining4 crafting recipes (the jar ships none for gloomy_geyser/infested_sculk/porous_sculk_gleam in any namespace, measured across every recipe subtree; gloomy_geyser's one hit is the pneumaticcraft heat-properties compat entry, recorded-not-carried) (tiles + polished slab + light + brick stairs crafted, ores smelted/blasted in game; the rest of each family carried, not separately crafted); the echo/bloom boat/chest-boat recipes are not carried (no boat entity/block carried yet); the 57 Mekanism/Create compatibility crushing/enriching recipes for the gloomslate family and the 26 Mekanism compatibility recipes for the sculk variants are not carried (other mods' machine types) |
 | warden gear / smithing templates / soul elytra / sonorous staff / ancient compass | not ported |
 | entities (13) + vanilla animation definitions + boats | blocked(no-entity-type-registration) |
@@ -2235,28 +2235,229 @@ gloomy_geyser/infested_sculk worldgen tags)
 entries `blocked(pneumaticcraft:heat_properties)`, sculk jaw
 `blocked(no-sculk-jaw-block-entity)`.
 
+## Slice 16 — sculk_jaw declaration piece (0.1.15)
+
+**Changelog 0.1.15.** The last undeclared blockstate is carried
+as a declaration: `sculk_jaw` on the `minecraft:sculk` template
+plus its own `biting` and `can_bite` boolean state properties,
+its silk-gated self-drop loot transformed, the hoe tag gaining
+it last, and generated art. Declared blocks now 149 of 149 jar
+blockstates. The block-entity core and its behaviour pieces
+stay blocked per piece (below). The jar carries **0 recipes**
+for it.
+
+**Inventory first (measured on the 1.4.1 jar, with citations;
+full walk in `census-sculkdrop-0.1.15.log`).** `sculk_jaw`:
+`biting=false/true` blockstate variants on `cube_top` models
+(side texture shared, top texture per biting value), item model
+the block model, lang "Sculk Jaw", loot a single silk-touch-
+gated self-drop pool with no else pool. `DDBlocks` registers
+`SCULK_JAW` as plain `DeferredBlock<Block>` (javap Signature);
+`DDBlockEntities` holds the `SCULK_JAW` block-entity type.
+Dedicated classes: `SculkJawBlock extends BaseEntityBlock`
+(static `BITING` + `CAN_BITE` booleans; `stepOn`, scheduled
+`tick`, `entityInside`, `getCollisionShape`,
+`createBlockStateDefinition`, `getRenderShape`, `onRemove`,
+`newBlockEntity`) with `SculkJawBlockEntity` (`experience`
+field, `stealXP(Player,int)`, `storedXP`, `loadAdditional`/
+`saveAdditional`). Tags: jar `mineable/hoe` values end with
+`sculk_jaw` (its last member). Worldgen: the `ore_sculk_jaw`
+configured feature (vanilla `minecraft:ore`, size 6, target
+state `{biting=false, can_bite=true}` replacing the
+`sculk_stone_replaceables` tag) and its placed feature (count
+8) plus three biome files naming the block. Recipes: **0**
+naming the block across every `recipe/**` file in every
+namespace; structure templates naming it: **0**.
+
+**Correction to slice 15's whole-block verdict.** Slice 15 kept
+`sculk_jaw` blocked whole as inseparable from its block entity.
+This slice re-walks it per piece (the brief's instruction): the
+declaration/state/loot/tag pieces split from the BE behaviour
+pieces exactly as slice 15's own porous/geyser declarations
+carried data with blocked behaviours, and the jar's worldgen
+feature measures the full two-property state set as data. The
+artifact wins over the earlier verdict.
+
+**Behaviour verdicts (pin surfaces grepped by symbol in
+`surface.json` at `11cd443` before carrying).** The surfaces
+**exist**: `Registrar::block_entity_type` /
+`BlockEntitiesRegistrar::declare_block_entity_type` +
+`attach_block_entity_part`, `BlockEntityPart::block_entity` /
+`block_entity_tick`, `hook:tick_block` (scheduled tick),
+`hook:block_step_on`, `hook:entity_inside`, and the player-XP
+handles (`PlayerRef::experience`, `give_experience_points`,
+`set_experience_points`, `set_experience_levels`). What does
+not exist in the permitted evidence is the derivation: the
+exact stolen amount and its conditions, the scheduled-tick
+delay and action, the rule that sets `can_bite`/`biting`, the
+per-biting collision shapes, and the `onRemove` XP handling all
+live in the jar's bytecode bodies, which are not read (javap
+signature listings + data files only, slices 10-15 discipline).
+No behaviour piece is therefore expressible *exactly*, and each
+stays blocked per piece: `blocked(no-sculk-jaw-block-entity)`
+(the BE type + XP store/persistence core) /
+`blocked(no-sculk-jaw-tick)` / `blocked(no-sculk-jaw-step-on)` /
+`blocked(no-sculk-jaw-entity-inside)` /
+`blocked(no-sculk-jaw-xp-steal)` /
+`blocked(no-sculk-jaw-on-remove)` /
+`blocked(no-sculk-jaw-collision-shape)` (the sculk template's
+cube shape rides) / `blocked(no-measured-light-level)` (jar
+level in registration code only; template emission 0). This
+corrects slice 15's implicit no-surface assumption: the blocks
+are derivation blocks, not absent symbols, and
+`verify_sculkdrop.py` fails if any cited pin symbol disappears.
+A placed jaw is therefore inert — `biting`/`can_bite` are data
+states (manually settable, proven below), with no bite or XP
+behaviour claimed. Template: `minecraft:sculk` (no properties,
+item, emission 0) plus the pin's own-property channel for both
+booleans (no vanilla template carries `biting` or `can_bite`,
+re-derived from the prepared facts); the bare placement form
+rides the pin's false-first defaults (`biting=false`,
+`can_bite=false` — the jar registration default is unread; the
+jar ore feature's placed form is `biting=false,can_bite=true`,
+also proven below).
+
+**Per-recipe verdicts.** Jar recipes naming `sculk_jaw` across
+every `recipe/**` file in EVERY namespace: **0** — nothing
+carried, nothing recorded-not-carried on the recipe axis (the
+0-census is re-derived by `verify_sculkdrop.py` every run).
+
+**Carry shape + schema validation.**
+`tools/carry_sculkdrop.py` (reproducible, `--check` green: 4
+files) validates every declaration against the pin before
+writing: the sculk template must be a vanilla block in the
+prepared 26.3 facts with an item, emission 0 and no properties,
+no vanilla template may carry `biting`/`can_bite`, only
+closed-schema fields are emitted (`template`, `item`,
+`state_properties`, `properties`), and **no `sounds` field is
+emitted** (slice-3 lesson). Loader anchor re-checked in the
+carry: prepared `sculk` (can_silk_touch string condition).
+Hoe merge is preserve-and-append in jar order (`sculk_jaw`
+last, slices 4/15 discipline; every predecessor `--check` stays
+green). Recorded-not-carried: the `ore_sculk_jaw` configured
+feature, its placed feature and the three biome references ride
+`blocked(dimension-otherside-code-job)` (slices 9/12/13/15
+precedent); `verify_sculkdrop.py` asserts no port file ships
+for the worldgen entries. Generated art:
+`tools/gen_assets.py --check` green (801 files total);
+jar-derived asset bytes **0** (two generated cube_top models
+selected by `biting`, generated side/top textures).
+`tools/verify_sculkdrop.py` independently re-derives the
+census from the jar (blockstate variants, ore-feature state,
+0 recipes, loot shape, hoe position, javap signatures for
+DDBlocks/DDBlockEntities/SculkJawBlock/SculkJawBlockEntity,
+pin surface symbols present, declared 149/149) — exit 0.
+Predecessor verifiers updated to the new facts (slice-11
+oreline precedent): `verify_cactusflower.py`,
+`verify_gloomglass.py`, `verify_grasslily.py` and
+`verify_remaining4.py` declared count 148 → 149 (the
+remaining4 hoe assertion flipped with the jaw's declaration).
+Carried jar *data* = the loot table transformed, the hoe
+value, and the lang name; the jar's blockstate/model JSON was
+measured, not carried.
+
+**TDD.** Red first (`unit-red-sculkdrop.log`, exit 101): the
+census test references `SCULKJAW_NEW_BLOCK_IDS` etc., not
+found in the pre-slice runtime (3 E0425 errors). Green after
+the carry: **25/25** unit tests (24 prior +
+`sculkjaw_census_matches_the_jar_inventory`), clippy
+`-D warnings` clean, fmt clean, all carry/gen/verify checks
+green, package built twice byte-identical, `check` + `fits`
+(`11cd443 made for`) green (ladder `check-0.1.15.log`,
+`CHECK_EXIT:0`). Package **0.1.15**: 578,415 B, SHA-256
+`1a5038a2232e19460c1f436c6ffdb77af7959df3e010695501893e2c31a3bba7`
+(1422 entries).
+
+**Build-local honesty.** Scoped `BUILD_LOCAL=1` for the
+delivered ladder + launcher `--rebuild` exactly as slices
+8–15 (unit/clippy/fmt/package/check/fits + launcher rebuild);
+the forwarded-leg precedents stand measured from slice 11
+(unit remote passed; carries fail remote — jar absent + PNG
+zlib mismatch; launcher forwarded stops at ALSA/libudev) and
+were not re-attempted. The e2e legs ran local through
+`build-slot.sh e2e` (`--offscreen` needs a renderer, so the
+slot runner keeps them local). Game build
+(`gamebuild-0.1.15.log`, exit 0): launcher `--rebuild` on the
+delivered 0.1.15 bytes, local slot.
+
+**In game (slot-leased launcher legs, on the delivered
+0.1.15 bytes).** Main (`e2e-main-0.1.15.log`, PASS + EXIT:0):
+slice-1-15 legs green in the same run (portal, broken frame,
+gloomslate/sculk/echo/bloom/dressed/oreline/sculkvariants/
+grime/glowingveg/liteblocks/gloomglass/grasslily/
+cactusflower/remaining4 recipes and rigs, temple gleam 0 → 8,
+49 chest-loot stacks). Sculkdrop set (phase 4p): readbacks
+parsed `deeperdarker:sculk_jaw[biting=false,can_bite=false]`
+as the bare placement at 112 200 109,
+`[biting=true,can_bite=true]` at 113 200 109, and the jar
+ore-feature form `[biting=false,can_bite=true]` at
+114 200 109. 0 jar recipes, so no craft leg (census verdict
+echoed in the harness log). Mining leg in survival with an
+iron hoe: break reply carries `"drops":{}` / `"picked_up":{}`
+(parsed; hoe damage 1), sculk_jaw count stays 0 after the
+console-tp onto the cell, cell `minecraft:air` (its jar table
+is silk-gated with no else pool; a simplified self-drop would
+have delivered 1 and failed).
+- Control (`e2e-control-0.1.15.log`, PASS + EXIT:0):
+  unmodded game — `give deeperdarker:sculk_jaw` answered
+  `{"error":"unknown item deeperdarker:sculk_jaw"}` (heart
+  likewise refused, temple refused, gleam 0).
+- SELFTEST=sculkdrop
+  (`e2e-selftest-sculkdrop-0.1.15.log`, FAIL + EXIT:1):
+  "sculk_jaw asserted biting=true but bare readback is
+  [biting=false,can_bite=false]".
+- Harness fixes this slice (assertions unchanged): the
+  slice-10 berry-pick flake recurred on the first main
+  attempt (state cleared, no berry item; slices 11–15
+  precedent) and passed on re-run; the first control attempt
+  ran with the modded `$GAME` instead of `$CONTROL_GAME`
+  (heart accepted — harness invocation error, fixed) and a
+  second control attempt died silently at launch under heavy
+  box load (guard deadline; kept scratch inspected, no
+  assertion involved) — the delivered control leg is the
+  clean re-run above.
+- No screenshot/visual claim is made (no rendered output
+  inspected; parsed `ctl` replies only).
+
+Deviations: template hardness/sounds/shapes and the sculk
+template's class behaviour ride the declaration; the placed
+jaw is inert (no bite, tick or XP behaviour — blocked per
+piece above); bare placement rides the pin's false-first
+boolean defaults; generated art simplifies the jar's jaw tops
+to generated cube_top textures. Standing blocked rows
+unchanged: natural generation and worldgen roles (now
+including the ore_sculk_jaw feature)
+`blocked(dimension-otherside-code-job)`, light levels
+`blocked(no-measured-light-level)`, mobs and boats
+`blocked(no-entity-type-registration)`, vase pots
+`blocked(no-ancient-vase-block-entity)`, catalysis book entry
+`blocked(deeperdarker:catalysis)`, pneumaticcraft compat
+entries `blocked(pneumaticcraft:heat_properties)`.
+
 ## Next slice
 
-The declared-block census is now 148/149; the only undeclared
-jar blockstate is `sculk_jaw`. Next slice: re-walk `sculk_jaw`
-against the then-current pin surface first (block-entity
-registration or a `BaseEntityBlock`-shaped content/nativetype
-surface in the pin crates and SDK api-source, grepped by
-symbol — the census log's javap signatures are the starting
-point: `BITING`/`CAN_BITE` states, `tick`/`entityInside`/
-`stepOn`/`onRemove` pieces, `SculkJawBlockEntity.stealXP`/
-`storedXP` save/load), and carry only the pieces the surface
-expresses, keeping `blocked(no-sculk-jaw-block-entity)` for
-the rest per piece. It fits `content`/`deep` only if a BE
-surface exists at that pin; otherwise it stays a measured stop
-and the queue moves to the standing
-`blocked(dimension-otherside-code-job)` Otherside slice (which
-also carries the worldgen tags this row recorded-not-carried).
-In-game assertion if carried: place/readback
-`deeperdarker:sculk_jaw[biting=false]` (and `biting=true`)
-parsed, a mining leg per its silk-only loot (no-silk drops
-nothing), an XP-steal differential (player XP parsed before/
-after standing on or beside the placed jaw vs a vanilla
-control cell), control refusing `deeperdarker:sculk_jaw` on
-the unmodded game, SELFTEST inverting a count to FAIL/EXIT:1.
-Slices 1–15 legs stay green in the same run either way.
+The declared-block census is complete (149/149); the remaining
+deep work is the standing `blocked(dimension-otherside-code-job)`
+Otherside slice (dimension type + chunk generator + custom
+biomes via the pin's `DimensionsRegistrar` surface, which
+exists by symbol), which also carries the worldgen rows this
+campaign recorded-not-carried — now including the
+`ore_sculk_jaw` configured/placed features and the three biome
+references to the jaw. It fits `content`/`deep`: a dimension is
+the deep tier's defining shape, and every block it places
+(including the jaw ore) is already declared. In-game assertion:
+form the Otherside portal as in phase 2, step the player into
+it, and assert `ctl state` reads dimension
+`deeperdarker:otherside` with a placed-jaw ore vein reachable
+in that level (block count > 0 in a searched box; the jar's
+ore feature places `{biting=false, can_bite=true}` jaws) —
+against the vanilla control that the same portal cell does not
+travel. The alternative queue item is the sculk_jaw
+block-entity native job (surfaces cited in the slice-16
+verdicts): it additionally needs an exact behaviour derivation
+the javap signatures do not carry (upstream-source reading per
+the campaign's authorised analysis route, recorded before any
+code), and its assertion would be the XP-steal differential
+(player XP parsed before/after standing on a placed jaw vs a
+vanilla control cell) that this slice deliberately did not
+claim. Slices 1–16 legs stay green in the same run either way.

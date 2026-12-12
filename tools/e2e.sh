@@ -136,8 +136,20 @@
 #      porous_sculk_gleam drops itself (survives_explosion).
 #      CONTROL refuses deeperdarker:porous_sculk_gleam on the
 #      unmodded game. SELFTEST=remaining4 inverts the porous
-#      mined count (FAIL/1). sculk_jaw is not declared
-#      (blocked(no-sculk-jaw-block-entity)).
+#      mined count (FAIL/1).
+#   4p. slice 16 sculkdrop: sculk_jaw declaration piece placed/
+#      readback parsed in its jar forms (bare biting=false/
+#      can_bite=false, explicit biting=true/can_bite=true, and
+#      the ore-feature form biting=false/can_bite=true); the
+#      jar carries 0 recipes for it, so no craft leg; mining
+#      leg in survival with an iron hoe: drops nothing without
+#      silk touch (single silk-gated self-drop pool, no else
+#      pool). The block-entity behaviours (XP steal/tick/step/
+#      entity-inside/on-remove/collision) stay blocked per piece
+#      (blocked(no-sculk-jaw-block-entity) et al.). CONTROL
+#      refuses deeperdarker:sculk_jaw on the unmodded game.
+#      SELFTEST=sculkdrop inverts the bare biting readback
+#      (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -425,6 +437,13 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:infested_sculk 1)
     [ "$n" = 0 ] || fail "control game delivered infested_sculk (count $n)"
+    reply=$(ctl give deeperdarker:sculk_jaw 1 2>&1 || true)
+    echo "  give sculk-jaw reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:sculk_jaw" ;;
+    esac
+    n=$(wait_item deeperdarker:sculk_jaw 1)
+    [ "$n" = 0 ] || fail "control game delivered sculk_jaw (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -1820,6 +1839,103 @@ esac
 ctl command "gamemode creative @s" >/dev/null
 ctl wait 5 >/dev/null
 
+echo "== 4p. sculkdrop: sculk_jaw biting/can_bite forms, silk-only mining leg =="
+# Fresh rig row south of the 4o cells. 0 jar recipes name
+# sculk_jaw in any namespace (census verdict, re-derived by
+# verify_sculkdrop.py), so no craft leg. The declaration rides
+# the sculk template with own biting/can_bite booleans; the jar
+# ore feature names {biting=false, can_bite=true} as a placed
+# form. Block-entity behaviours stay blocked per piece.
+echo "  recipe census: 0 jar recipes for sculk_jaw in any namespace"
+ctl fill 110 199 109 118 199 110 stone >/dev/null
+ctl wait 10 >/dev/null
+probe sculk_jaw 112 200 109 "sculk_jaw (mine leg)"
+blk=$(ctl block 112 200 109 2>/dev/null || true)
+echo "  sculk_jaw bare-placement readback at 112 200 109: $blk"
+case "$blk" in
+    *biting=false*) ;;
+    *) fail "sculk_jaw bare placement did not read biting=false: $blk" ;;
+esac
+case "$blk" in
+    *can_bite=false*) ;;
+    *) fail "sculk_jaw bare placement did not read can_bite=false: $blk" ;;
+esac
+if [ "$SELFTEST" = sculkdrop ]; then
+    case "$blk" in
+        *biting=true*) ;;
+        *) fail "selftest: sculk_jaw asserted biting=true but bare readback is $blk" ;;
+    esac
+fi
+ctl setblock 113 200 109 "deeperdarker:sculk_jaw[biting=true,can_bite=true]" >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 113 200 109 2>/dev/null || true)
+echo "  sculk_jaw[biting=true,can_bite=true] readback at 113 200 109: $blk"
+case "$blk" in
+    *biting=true*) ;;
+    *) fail "sculk_jaw did not take biting=true: $blk" ;;
+esac
+case "$blk" in
+    *can_bite=true*) ;;
+    *) fail "sculk_jaw did not take can_bite=true: $blk" ;;
+esac
+ctl setblock 114 200 109 "deeperdarker:sculk_jaw[biting=false,can_bite=true]" >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 114 200 109 2>/dev/null || true)
+echo "  sculk_jaw[biting=false,can_bite=true] readback at 114 200 109: $blk"
+case "$blk" in
+    *biting=false*) ;;
+    *) fail "sculk_jaw did not take biting=false: $blk" ;;
+esac
+case "$blk" in
+    *can_bite=true*) ;;
+    *) fail "sculk_jaw did not take can_bite=true: $blk" ;;
+esac
+
+# Mining leg in survival with an iron hoe (the jar hoe tag gains
+# sculk_jaw this slice). Its jar table is a single silk-touch-
+# gated self-drop pool with NO else pool: mined without silk
+# touch it drops nothing (a simplified self-drop would deliver
+# 1 and fail here).
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+reply=$(ctl tp 111 200 109 2>&1 || true)
+echo "  tp beside sculk_jaw reply: $reply"
+ctl wait 10 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+ctl give minecraft:iron_hoe 1 >/dev/null
+[ "$(wait_item minecraft:iron_hoe 1)" -ge 1 ] || fail "iron_hoe never reached the inventory (sculk_jaw leg)"
+select_item minecraft:iron_hoe
+reply=$(ctl break 112 200 109 2>&1 || true)
+echo "  break sculk_jaw reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 112 200 109 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  sculk_jaw cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 111.5 200 109.5" 2>&1 || true)
+        echo "  console tp reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 112 200 109 2>&1 || true)
+        echo "  break sculk_jaw reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+reply=$(ctl command "tp @s 112.5 200 109.5" 2>&1 || true)
+echo "  console tp onto sculk_jaw cell reply: $reply"
+ctl wait 20 >/dev/null
+echo "  sculk_jaw mining: sculk_jaw=$(count_item deeperdarker:sculk_jaw) (expect 0 without silk touch)"
+[ "$(count_item deeperdarker:sculk_jaw)" = 0 ] || fail "sculk_jaw mined without silk touch dropped itself (its jar table has no else pool)"
+blk=$(ctl block 112 200 109 2>/dev/null || true)
+echo "  sculk_jaw cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "sculk_jaw cell did not break to air: $blk" ;;
+esac
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -1955,5 +2071,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), cactusflower (gloomy_cactus age=0/age=15 readbacks, lily_flower waterlogged=false/true readbacks, 1 gloomy_cactus smelted to 1 orange dye with input consumed, both blocks mined drop themselves), remaining4 (gloomy_geyser/infested_sculk bare readbacks, porous_sculk_gleam gel_level=0/3/6 readbacks, 0 jar crafting recipes for the three, gloomy_geyser+infested_sculk mined without silk touch drop nothing, porous_sculk_gleam mined drops itself), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), cactusflower (gloomy_cactus age=0/age=15 readbacks, lily_flower waterlogged=false/true readbacks, 1 gloomy_cactus smelted to 1 orange dye with input consumed, both blocks mined drop themselves), remaining4 (gloomy_geyser/infested_sculk bare readbacks, porous_sculk_gleam gel_level=0/3/6 readbacks, 0 jar crafting recipes for the three, gloomy_geyser+infested_sculk mined without silk touch drop nothing, porous_sculk_gleam mined drops itself), sculkdrop (sculk_jaw biting=false/can_bite=false bare, biting=true/can_bite=true and biting=false/can_bite=true readbacks, 0 jar recipes, sculk_jaw mined without silk touch drops nothing), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

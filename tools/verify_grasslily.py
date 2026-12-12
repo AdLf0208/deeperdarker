@@ -31,8 +31,8 @@ Fails (exit 1) if any census item is missing or undeclared:
   entityInside, getStateForPlacement, mayPlaceOn, canSurvive and
   state-dependent shapes;
 - remaining count: 149 jar blockstates, port declarations now
-  148 (141 prior + this pair + the slice-14 cactusflower pair + the slice-15 remaining-4 three),
-  sculk_jaw still undeclared.
+  149 (141 prior + this pair + the slice-14 cactusflower pair + the slice-15 remaining-4 three +
+  the slice-16 sculk_jaw declaration).
 """
 import json
 import subprocess
@@ -216,17 +216,17 @@ def main():
             if method not in out:
                 errors.append(f"IceLilyBlock lost {method} (verdict stale)")
 
-    # Remaining count: 149 jar blockstates; declarations now 148
+    # Remaining count: 149 jar blockstates; declarations now 149
     # (143 after this pair + the slice-14 cactusflower pair).
     jar_bs = sorted(Path(n).stem for n in names
                     if n.startswith("assets/deeperdarker/blockstates/") and n.endswith(".json"))
     declared = sorted(p.stem for p in (ROOT / "data/deeperdarker/horizon/block").glob("*.json"))
     if len(jar_bs) != 149:
         errors.append(f"jar blockstate count {len(jar_bs)} != 149 (verdict stale)")
-    if len(declared) != 148:
-        errors.append(f"port declared count {len(declared)} != 148 (141 prior + this pair + slice-14 cactusflower pair + slice-15 remaining-4 three)")
-    if "sculk_jaw" in declared:
-        errors.append("sculk_jaw wrongly declared (stays blocked(no-sculk-jaw-block-entity))")
+    if len(declared) != 149:
+        errors.append(f"port declared count {len(declared)} != 149 (141 prior + this pair + slice-14 cactusflower pair + slice-15 remaining-4 three + slice-16 sculk_jaw declaration)")
+    if "sculk_jaw" not in declared:
+        errors.append("sculk_jaw undeclared (slice 16 carries its declaration piece)")
 
     if errors:
         print("verify_grasslily FAILED:")
@@ -236,7 +236,7 @@ def main():
     print("verify_grasslily OK: 2 blocks (short_grass template; lily_pad + own has_flower boolean), "
           "0 jar recipes re-derived (census), shears-only gloomy loot + survives-explosion ice_lily loot "
           "transformed, axe/inside_step/sword_efficient tags complete per jar, createaddition compat "
-          "refused by the packager (slice 14), BushBlock/HAS_FLOWER signatures re-measured, declared 148/149, sculk_jaw still blocked")
+          "refused by the packager (slice 14), BushBlock/HAS_FLOWER signatures re-measured, declared 149/149 (slice 16 carries sculk_jaw's declaration; its BE pieces stay blocked)")
     return 0
 
 

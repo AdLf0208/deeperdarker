@@ -31,7 +31,8 @@ Fails (exit 1) if any census item is missing or undeclared:
   (the item-side piece, distinct from ice_lily's block-side
   blocked useItemOn);
 - remaining count: 149 jar blockstates, port declarations now
-  148 (143 prior + this pair + the slice-15 remaining-4 three), sculk_jaw still undeclared.
+  149 (143 prior + this pair + the slice-15 remaining-4 three +
+  the slice-16 sculk_jaw declaration).
 """
 import json
 import subprocess
@@ -221,16 +222,16 @@ def main():
         if "useOn" not in out:
             errors.append("LilyFlowerItem lost useOn (verdict stale)")
 
-    # Remaining count: 149 jar blockstates; declarations now 148.
+    # Remaining count: 149 jar blockstates; declarations now 149.
     jar_bs = sorted(Path(n).stem for n in names
                     if n.startswith("assets/deeperdarker/blockstates/") and n.endswith(".json"))
     declared = sorted(p.stem for p in (ROOT / "data/deeperdarker/horizon/block").glob("*.json"))
     if len(jar_bs) != 149:
         errors.append(f"jar blockstate count {len(jar_bs)} != 149 (verdict stale)")
-    if len(declared) != 148:
-        errors.append(f"port declared count {len(declared)} != 148 (143 prior + this pair + the slice-15 remaining-4 three)")
-    if "sculk_jaw" in declared:
-        errors.append("sculk_jaw wrongly declared (stays blocked(no-sculk-jaw-block-entity))")
+    if len(declared) != 149:
+        errors.append(f"port declared count {len(declared)} != 149 (143 prior + this pair + the slice-15 remaining-4 three + the slice-16 sculk_jaw declaration)")
+    if "sculk_jaw" not in declared:
+        errors.append("sculk_jaw undeclared (slice 16 carries its declaration piece)")
 
     if errors:
         print("verify_cactusflower FAILED:")
@@ -241,7 +242,7 @@ def main():
           "exactly 1 jar recipe re-derived (minecraft:orange_dye smelting carried in own namespace as orange_dye_from_gloomy_cactus; lily_flower 0), "
           "survives-explosion loot transformed for both, small_flowers tags complete per jar, createaddition compat recorded-not-carried (packager refuses third-party namespaces), "
           "compostables data map not carried, CactusBlock/FlowerBlock/WATERLOGGED/LilyFlowerItem-useOn signatures re-measured, "
-          "declared 148/149, sculk_jaw still blocked")
+          "declared 149/149 (slice 16 carries sculk_jaw's declaration; its BE pieces stay blocked)")
     return 0
 
 

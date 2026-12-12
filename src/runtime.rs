@@ -1155,6 +1155,48 @@ pub const REMAINING4_BLOCKED_BEHAVIOURS: &[&str] = &[
     "blocked(no-sculk-jaw-block-entity)",
 ];
 
+/// New block declared this slice (the last of the 149 jar
+/// blockstates): `sculk_jaw` (`biting=false/true` blockstate
+/// variants on cube_top models; the jar worldgen ore feature
+/// names the full state set {biting=false, can_bite=true}).
+/// Dedicated `SculkJawBlock extends BaseEntityBlock` (plain
+/// `DeferredBlock<Block>` in `DDBlocks`) with
+/// `SculkJawBlockEntity` XP steal/store. The declaration rides
+/// the property-free `minecraft:sculk` template plus its own
+/// `biting`/`can_bite` booleans through the pin's
+/// `state_properties` channel (no vanilla template carries
+/// either property); the block-entity pieces stay blocked per
+/// piece below (pin surfaces exist by symbol, but the exact
+/// trigger/amount/delay semantics live in unread bytecode
+/// bodies — derivation-absent, slices 10-15 precedent).
+pub const SCULKJAW_NEW_BLOCK_IDS: &[&str] = &["deeperdarker:sculk_jaw"];
+
+/// Recipes carried for this block: none. The jar walk (every
+/// `recipe/**` file in every namespace) found 0 recipes naming
+/// `sculk_jaw`.
+pub const SCULKJAW_RECIPE_IDS: &[&str] = &[];
+
+/// Behaviour verdicts recorded-not-carried this slice: the
+/// block's light level lives only in registration code (no jar
+/// data file carries it; bytecode bodies are not read), so it
+/// carries the template's emission (0), the slice-10..15
+/// precedent; and the `BaseEntityBlock` core (BE type + XP
+/// store/persistence) with its scheduled tick, step-on,
+/// entity-inside, XP-steal, on-remove and state-dependent
+/// collision-shape pieces (signature presence only) stay
+/// blocked per piece while the declaration state forms
+/// themselves are carried as data.
+pub const SCULKJAW_BLOCKED_BEHAVIOURS: &[&str] = &[
+    "blocked(no-measured-light-level)",
+    "blocked(no-sculk-jaw-block-entity)",
+    "blocked(no-sculk-jaw-tick)",
+    "blocked(no-sculk-jaw-step-on)",
+    "blocked(no-sculk-jaw-entity-inside)",
+    "blocked(no-sculk-jaw-xp-steal)",
+    "blocked(no-sculk-jaw-on-remove)",
+    "blocked(no-sculk-jaw-collision-shape)",
+];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1837,6 +1879,36 @@ mod tests {
                 "{id} double-declared"
             );
         }
+    }
+
+    #[test]
+    fn sculkjaw_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 16, census-sculkdrop-0.1.15.log):
+        // 1 blockstate (`biting=false/true` variants on cube_top
+        // models); the worldgen ore feature names the full state
+        // set {biting=false, can_bite=true}. Loot: a single
+        // silk-gated self-drop pool with no else pool. Recipes: 0
+        // in every namespace/subtree. Hoe tag: sculk_jaw is the jar
+        // list's last member. The declaration + state + loot carry
+        // as data; the BaseEntityBlock core (XP steal/store) and
+        // its tick/step/entity-inside/XP-steal/on-remove/collision
+        // pieces stay blocked per piece.
+        assert_eq!(SCULKJAW_NEW_BLOCK_IDS, &["deeperdarker:sculk_jaw"]);
+        assert!(SCULKJAW_RECIPE_IDS.is_empty());
+        assert_eq!(
+            SCULKJAW_BLOCKED_BEHAVIOURS,
+            &[
+                "blocked(no-measured-light-level)",
+                "blocked(no-sculk-jaw-block-entity)",
+                "blocked(no-sculk-jaw-tick)",
+                "blocked(no-sculk-jaw-step-on)",
+                "blocked(no-sculk-jaw-entity-inside)",
+                "blocked(no-sculk-jaw-xp-steal)",
+                "blocked(no-sculk-jaw-on-remove)",
+                "blocked(no-sculk-jaw-collision-shape)",
+            ]
+        );
+        assert!(!REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
     }
 
     #[test]
