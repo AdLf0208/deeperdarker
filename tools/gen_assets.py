@@ -793,6 +793,49 @@ put("blockstates/soundproof_glass.json", dump({"variants": {"": {"model": "deepe
 put("models/item/soundproof_glass.json", dump({"parent": "deeperdarker:block/soundproof_glass"}))
 put("items/soundproof_glass.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/soundproof_glass"}}))
 
+# Slice 13: gloomy_grass + ice_lily. Deterministic generated
+# placeholder art, 0 jar-derived bytes. gloomy_grass is a cross
+# model in its own dark texture; ice_lily is a generated pad model
+# (one flat element) with a flower form adding two crossed planes,
+# selected by the has_flower state the declaration carries.
+put("textures/block/gloomy_grass.png", texture("portal", (52, 84, 66), (30, 54, 42)))
+put("models/block/gloomy_grass.json", dump({
+    "parent": "minecraft:block/cross",
+    "textures": {"cross": "deeperdarker:block/gloomy_grass"},
+}))
+put("blockstates/gloomy_grass.json", dump({"variants": {"": {"model": "deeperdarker:block/gloomy_grass"}}}))
+put("models/item/gloomy_grass.json", dump({"parent": "deeperdarker:block/gloomy_grass"}))
+put("items/gloomy_grass.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gloomy_grass"}}))
+
+put("textures/block/ice_lily.png", texture("cobbled", (150, 200, 210), (100, 150, 165)))
+put("textures/block/ice_lily_flower.png", texture("heart", (190, 225, 220), (130, 170, 180)))
+put("models/block/ice_lily_flowerless.json", dump({
+    "textures": {"pad": "deeperdarker:block/ice_lily"},
+    "elements": [{"from": [0, 0, 0], "to": [16, 2, 16], "faces": {
+        f: {"texture": "#pad"} for f in ("north", "south", "east", "west", "up", "down")}}],
+}))
+put("models/block/ice_lily.json", dump({
+    "textures": {"pad": "deeperdarker:block/ice_lily",
+                 "flower": "deeperdarker:block/ice_lily_flower"},
+    "elements": [
+        {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {
+            f: {"texture": "#pad"} for f in ("north", "south", "east", "west", "up", "down")}},
+        {"from": [0, 2, 7], "to": [16, 16, 9], "faces": {
+            f: {"texture": "#flower"} for f in ("north", "south", "east", "west", "up", "down")}},
+        {"from": [7, 2, 0], "to": [9, 16, 16], "faces": {
+            f: {"texture": "#flower"} for f in ("north", "south", "east", "west", "up", "down")}},
+    ],
+}))
+put("blockstates/ice_lily.json", dump({"variants": {
+    "has_flower=false": {"model": "deeperdarker:block/ice_lily_flowerless"},
+    "has_flower=true": {"model": "deeperdarker:block/ice_lily"},
+}}))
+put("models/item/ice_lily.json", dump({
+    "parent": "minecraft:item/generated",
+    "textures": {"layer0": "deeperdarker:block/ice_lily"},
+}))
+put("items/ice_lily.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/ice_lily"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

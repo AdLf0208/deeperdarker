@@ -1004,6 +1004,46 @@ pub const GLOOMGLASS_BLOCKED_BEHAVIOURS: &[&str] = &[
     "blocked(pneumaticcraft:heat_properties)",
 ];
 
+/// New blocks declared this slice (the gloomy-grass / ice-lily
+/// pair): the 2 blockstates measured from the jar —
+/// `gloomy_grass` (no-state cross form, shears-only loot) and
+/// `ice_lily` (`has_flower=false/true` pad+flower forms,
+/// survives-explosion loot). Both are dedicated `BushBlock`
+/// subclasses registered as plain `DeferredBlock<Block>` in
+/// `DDBlocks` (javap signature listing). `gloomy_grass` rides
+/// the no-property `minecraft:short_grass` template;
+/// `ice_lily` rides `minecraft:lily_pad` plus its own
+/// `has_flower` boolean through the pin's `state_properties`
+/// channel (no vanilla template carries that property).
+/// `sculk_jaw` is not in this list (blocked, no block entity).
+pub const GRASSLILY_NEW_BLOCK_IDS: &[&str] =
+    &["deeperdarker:gloomy_grass", "deeperdarker:ice_lily"];
+
+/// Recipes carried for this pair: none. The jar walk (every
+/// `recipe/**` file, compatibility subtrees included) measured
+/// 0 recipes naming either id, by output or by body — the pair
+/// is worldgen/loot-obtained in the jar, not crafted.
+pub const GRASSLILY_RECIPE_IDS: &[&str] = &[];
+
+/// Behaviour verdicts recorded-not-carried this slice: both
+/// blocks' light levels live only in registration code (no jar
+/// data file carries them; bytecode bodies are not read), so
+/// the blocks carry their templates' emission (0), the
+/// slice-10/11/12 precedent; both dedicated classes override
+/// `mayPlaceOn` (signature-measured), so their custom
+/// placement soils stay blocked while the template soils ride
+/// the declarations; and `IceLilyBlock`'s `useItemOn` /
+/// `entityInside` custom interactions (signature presence
+/// only) have no pin expression claimed, while the
+/// `has_flower` form itself is carried as data.
+pub const GRASSLILY_BLOCKED_BEHAVIOURS: &[&str] = &[
+    "blocked(no-measured-light-level)",
+    "blocked(no-gloomy-grass-placement-soil)",
+    "blocked(no-ice-lily-placement-soil)",
+    "blocked(no-ice-lily-use-item-on)",
+    "blocked(no-ice-lily-entity-inside)",
+];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1548,6 +1588,52 @@ mod tests {
             );
             assert!(
                 !LITEBLOCKS_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+        }
+    }
+
+    #[test]
+    fn grasslily_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 13): 2 blockstates
+        // (`gloomy_grass` shears-only loot, no-state cross form;
+        // `ice_lily` survives-explosion loot, `has_flower`
+        // false/true forms), 0 recipes naming either id in any
+        // recipe subtree. Both blocks are dedicated BushBlock
+        // subclasses; their light levels live only in registration
+        // code, and the custom placement/interaction pieces stay
+        // blocked (signatures only, no bytecode bodies read).
+        assert_eq!(GRASSLILY_NEW_BLOCK_IDS.len(), 2);
+        assert!(GRASSLILY_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomy_grass"));
+        assert!(GRASSLILY_NEW_BLOCK_IDS.contains(&"deeperdarker:ice_lily"));
+        assert!(!GRASSLILY_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
+        assert!(GRASSLILY_RECIPE_IDS.is_empty());
+        assert_eq!(
+            GRASSLILY_BLOCKED_BEHAVIOURS,
+            &[
+                "blocked(no-measured-light-level)",
+                "blocked(no-gloomy-grass-placement-soil)",
+                "blocked(no-ice-lily-placement-soil)",
+                "blocked(no-ice-lily-use-item-on)",
+                "blocked(no-ice-lily-entity-inside)",
+            ]
+        );
+        for id in GRASSLILY_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!GRIME_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(
+                !GLOWINGVEG_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+            assert!(
+                !LITEBLOCKS_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+            assert!(
+                !GLOOMGLASS_NEW_BLOCK_IDS.contains(id),
                 "{id} double-declared"
             );
         }

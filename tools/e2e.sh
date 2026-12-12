@@ -104,6 +104,15 @@
 #      drops itself (survives_explosion self-drop). CONTROL
 #      refuses deeperdarker:gloomy_sculk on the unmodded game.
 #      SELFTEST=gloomglass inverts the soundproof count (FAIL/1).
+#   4m. slice 13 grasslily: gloomy_grass and ice_lily placed/readback
+#      parsed (ice_lily in both jar has_flower forms; the jar
+#      carries 0 recipes for the pair, so no craft leg); mining
+#      legs in survival: gloomy_grass by hand drops nothing (its
+#      jar table is a shears-gated pool) but with iron shears
+#      drops itself, ice_lily with an iron axe drops itself
+#      (survives_explosion self-drop). CONTROL refuses
+#      deeperdarker:gloomy_grass on the unmodded game.
+#      SELFTEST=grasslily inverts the ice_lily mined count (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -328,6 +337,20 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:soundproof_glass 1)
     [ "$n" = 0 ] || fail "control game delivered soundproof_glass (count $n)"
+    reply=$(ctl give deeperdarker:gloomy_grass 1 2>&1 || true)
+    echo "  give gloomy-grass reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:gloomy_grass" ;;
+    esac
+    n=$(wait_item deeperdarker:gloomy_grass 1)
+    [ "$n" = 0 ] || fail "control game delivered gloomy_grass (count $n)"
+    reply=$(ctl give deeperdarker:ice_lily 1 2>&1 || true)
+    echo "  give ice-lily reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:ice_lily" ;;
+    esac
+    n=$(wait_item deeperdarker:ice_lily 1)
+    [ "$n" = 0 ] || fail "control game delivered ice_lily (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -1192,6 +1215,167 @@ esac
 ctl command "gamemode creative @s" >/dev/null
 ctl wait 5 >/dev/null
 
+echo "== 4m. grasslily: readbacks (incl. has_flower forms), mining loot legs =="
+# Extend the stone platform one row east for the grasslily rigs:
+# a dirt pad under gloomy_grass (the short_grass template's soil)
+# and water under the ice_lily cells (the lily_pad template's).
+ctl fill 113 199 98 114 199 104 stone >/dev/null
+ctl setblock 113 199 102 minecraft:dirt >/dev/null
+ctl setblock 113 199 103 minecraft:dirt >/dev/null
+ctl setblock 114 199 102 minecraft:water >/dev/null
+ctl setblock 114 199 103 minecraft:water >/dev/null
+ctl wait 10 >/dev/null
+probe gloomy_grass 113 200 102 "gloomy_grass (shears leg)"
+probe gloomy_grass 113 200 103 "gloomy_grass (hand leg)"
+probe ice_lily 114 200 102 "ice_lily default form"
+blk=$(ctl block 114 200 102 2>/dev/null || true)
+echo "  ice_lily default readback at 114 200 102: $blk"
+case "$blk" in
+    *has_flower=false*) ;;
+    *) fail "ice_lily bare placement did not read has_flower=false: $blk" ;;
+esac
+ctl setblock 114 200 103 "deeperdarker:ice_lily[has_flower=true]" >/dev/null
+ctl wait 10 >/dev/null
+blk=$(ctl block 114 200 103 2>/dev/null || true)
+echo "  ice_lily[has_flower=true] readback at 114 200 103: $blk"
+case "$blk" in
+    *has_flower=true*) ;;
+    *) fail "ice_lily did not take has_flower=true: $blk" ;;
+esac
+
+# Mining legs in survival. gloomy_grass's jar table is a
+# shears-gated pool with NO else pool: mined by hand it drops
+# nothing (a simplified self-drop would deliver 1), mined with
+# iron shears it drops itself. ice_lily's jar table is a
+# survives_explosion self-drop, mined here with an iron axe
+# (the jar axe tag gains ice_lily this slice).
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+reply=$(ctl tp 112 200 103 2>&1 || true)
+echo "  tp beside hand-leg gloomy reply: $reply"
+ctl wait 10 >/dev/null
+reply=$(ctl break 113 200 103 2>&1 || true)
+echo "  break gloomy_grass by hand reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 113 200 103 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  hand-leg cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 112.5 200 103.5" 2>&1 || true)
+        echo "  console tp beside hand-leg cell reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 113 200 103 2>&1 || true)
+        echo "  break gloomy_grass by hand reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+reply=$(ctl command "tp @s 113.5 200 103.5" 2>&1 || true)
+echo "  console tp onto hand-leg cell reply: $reply"
+ctl wait 20 >/dev/null
+echo "  gloomy_grass by hand: count=$(count_item deeperdarker:gloomy_grass) (expect 0 without shears)"
+[ "$(count_item deeperdarker:gloomy_grass)" = 0 ] || fail "gloomy_grass mined by hand dropped itself (its jar table is shears-gated)"
+blk=$(ctl block 113 200 103 2>/dev/null || true)
+echo "  hand-leg cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "hand-leg gloomy_grass cell did not break to air: $blk" ;;
+esac
+
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+ctl give minecraft:shears 1 >/dev/null
+[ "$(wait_item minecraft:shears 1)" -ge 1 ] || fail "shears never reached the inventory"
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+select_item minecraft:shears
+reply=$(ctl tp 112 200 102 2>&1 || true)
+echo "  tp beside shears-leg gloomy reply: $reply"
+ctl wait 10 >/dev/null
+reply=$(ctl break 113 200 102 2>&1 || true)
+echo "  break gloomy_grass with shears reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 113 200 102 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  shears-leg cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 112.5 200 102.5" 2>&1 || true)
+        echo "  console tp beside shears-leg cell reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 113 200 102 2>&1 || true)
+        echo "  break gloomy_grass with shears reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+gloomy_mined=$(wait_item deeperdarker:gloomy_grass 1)
+if [ "$gloomy_mined" -lt 1 ]; then
+    echo "  gloomy drop not picked up from beside the cell; console tp onto the cell and retry"
+    reply=$(ctl command "tp @s 113.5 200 102.5" 2>&1 || true)
+    echo "  console tp onto shears-leg cell reply: $reply"
+    ctl wait 10 >/dev/null
+    gloomy_mined=$(wait_item deeperdarker:gloomy_grass 1)
+fi
+echo "  gloomy_grass with shears: 0 -> $gloomy_mined"
+[ "$gloomy_mined" -ge 1 ] || fail "gloomy_grass mined with shears did not drop itself (its jar table is shears-gated)"
+blk=$(ctl block 113 200 102 2>/dev/null || true)
+echo "  shears-leg cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "shears-leg gloomy_grass cell did not break to air: $blk" ;;
+esac
+
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+ctl give minecraft:iron_axe 1 >/dev/null
+[ "$(wait_item minecraft:iron_axe 1)" -ge 1 ] || fail "iron_axe never reached the inventory"
+ice_before=$(count_item deeperdarker:ice_lily)
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+select_item minecraft:iron_axe
+reply=$(ctl tp 113 200 102 2>&1 || true)
+echo "  tp beside ice_lily reply: $reply"
+ctl wait 10 >/dev/null
+reply=$(ctl break 114 200 102 2>&1 || true)
+echo "  break ice_lily reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 114 200 102 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*|*minecraft:water*) ;;
+    *)
+        echo "  ice_lily cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 113.5 200 102.5" 2>&1 || true)
+        echo "  console tp beside ice_lily cell reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 114 200 102 2>&1 || true)
+        echo "  break ice_lily reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+ice_mined=$(wait_item deeperdarker:ice_lily $((ice_before + 1)))
+if [ "$ice_mined" -le "$ice_before" ]; then
+    echo "  ice_lily drop not picked up from beside the cell; console tp onto the cell and retry"
+    reply=$(ctl command "tp @s 114.5 200 102.5" 2>&1 || true)
+    echo "  console tp onto ice_lily cell reply: $reply"
+    ctl wait 10 >/dev/null
+    ice_mined=$(wait_item deeperdarker:ice_lily $((ice_before + 1)))
+fi
+echo "  ice_lily mining: $ice_before -> $ice_mined"
+[ "$ice_mined" -gt "$ice_before" ] || fail "mined ice_lily did not drop itself (survives_explosion self-drop)"
+if [ "$SELFTEST" = grasslily ]; then
+    [ "$ice_mined" = "$ice_before" ] || fail "selftest: ice_lily asserted unchanged but count went $ice_before -> $ice_mined"
+fi
+blk=$(ctl block 114 200 102 2>/dev/null || true)
+echo "  ice_lily cell after break: $blk"
+case "$blk" in
+    *minecraft:air*|*minecraft:water*) ;;
+    *) fail "ice_lily cell did not break away: $blk" ;;
+esac
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
 echo "== 5. ancient_temple: /place structure, sculk_gleam 0 -> >= 5 (threshold from the start templates) =="
 AX=400; AZ=400
 ctl tp $AX 80 $AZ >/dev/null
@@ -1327,5 +1511,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

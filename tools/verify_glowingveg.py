@@ -13,9 +13,10 @@ Fails (exit 1) if any census item is missing or undeclared:
   newly declared `bloom_berries`;
 - tags: hoe carries the jar's 5 members (not grass), axe carries
   grass, block/item flowers carry glowing_flowers, climbable
-  carries the jar's 6 values, and no port file exists for
-  inside_step_sound_blocks/sword_efficient (recorded-not-carried:
-  their jar lists also name undeclared ice_lily/gloomy_grass);
+  carries the jar's 6 values, and inside_step_sound_blocks /
+  sword_efficient are carried whole per the jar lists since
+  slice 13 (slice 10 recorded them not-carried while their jar
+  lists also named the then-undeclared ice_lily/gloomy_grass);
 - behaviour verdicts re-measured from the jar class table (javap
   signature listing only, no bytecode bodies read): the six
   dedicated vegetation classes with their vanilla superclasses and
@@ -222,10 +223,15 @@ def main():
     for v in jar_climb:
         if v not in port_climb:
             errors.append(f"port climbable tag lacks jar value {v}")
+    # Slice 13 completed these two tag families (slice 10 recorded
+    # them not-carried): the port files must equal the jar value
+    # lists whole now that ice_lily/gloomy_grass are declared.
     for rel in ("data/minecraft/tags/block/inside_step_sound_blocks.json",
                 "data/minecraft/tags/block/sword_efficient.json"):
-        if (ROOT / rel).exists():
-            errors.append(f"port ships {rel} (recorded-not-carried verdict stale)")
+        jar_vals = json.loads(z.read(rel))["values"]
+        port_vals = port_json(rel).get("values", [])
+        if port_vals != jar_vals:
+            errors.append(f"{rel}: port values {port_vals} != jar {jar_vals} (slice-13 completion stale)")
 
     # Behaviour verdicts, re-measured from the jar class table
     # (javap signature listing only, no bytecode bodies read).
@@ -271,7 +277,7 @@ def main():
     print(f"verify_glowingveg OK: {len(BLOCKS)} blocks, bloom_berries item, "
           f"0 recipes in jar (all subtrees), 5 transformed loot tables + "
           f"glowing_vines none (jar ships none), hoe/axe/flowers/climbable tags per jar, "
-          f"inside_step/sword_efficient recorded-not-carried, dedicated vegetation "
+          f"inside_step/sword_efficient carried whole since slice 13, dedicated vegetation "
           f"classes re-measured (Bush/GrowingPlantHead/GrowingPlantBody), "
           f"no light override (blocked(no-measured-light-level))")
     return 0
