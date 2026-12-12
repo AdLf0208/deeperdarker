@@ -863,6 +863,57 @@ put("models/item/lily_flower.json", dump({
 }))
 put("items/lily_flower.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/lily_flower"}}))
 
+# Slice 15: gloomy_geyser + infested_sculk + porous_sculk_gleam.
+# Deterministic generated placeholder art, 0 jar-derived bytes.
+# gloomy_geyser is a cube_top in its own top texture (its side
+# rides the generated gloomy_sculk texture, like the jar model's
+# side texture); infested_sculk is a cube_all in its own dark
+# texture (the jar's sculk model is measured, not carried);
+# porous_sculk_gleam is seven cube_column models (end texture the
+# generated sculk_gleam, sides its own per-gel_level textures),
+# selected by the gel_level state the declaration carries.
+put("textures/block/gloomy_geyser.png", texture("portal", (58, 96, 84), (34, 62, 54)))
+put("models/block/gloomy_geyser.json", dump({
+    "parent": "minecraft:block/cube_top",
+    "textures": {"side": "deeperdarker:block/gloomy_sculk",
+                 "top": "deeperdarker:block/gloomy_geyser"},
+}))
+put("blockstates/gloomy_geyser.json", dump({"variants": {"": {"model": "deeperdarker:block/gloomy_geyser"}}}))
+put("models/item/gloomy_geyser.json", dump({"parent": "deeperdarker:block/gloomy_geyser"}))
+put("items/gloomy_geyser.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gloomy_geyser"}}))
+
+put("textures/block/infested_sculk.png", texture("cobbled", (40, 58, 60), (58, 44, 34)))
+put("models/block/infested_sculk.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/infested_sculk"},
+}))
+put("blockstates/infested_sculk.json", dump({"variants": {"": {"model": "deeperdarker:block/infested_sculk"}}}))
+put("models/item/infested_sculk.json", dump({"parent": "deeperdarker:block/infested_sculk"}))
+put("items/infested_sculk.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/infested_sculk"}}))
+
+def _porous_colours(level):
+    # Dark sculk base warming toward the gleam gel colour as the
+    # gel level rises (generated colours, no jar sampling).
+    base = (44, 62, 66)
+    gel = (120, 180, 150)
+    return tuple(base[i] + (gel[i] - base[i]) * level // 6 for i in range(3))
+
+for _level in range(7):
+    _base = _porous_colours(_level)
+    _dark = tuple(c * 3 // 5 for c in _base)
+    put(f"textures/block/porous_sculk_gleam_{_level}.png", texture("portal", _base, _dark))
+    put(f"models/block/porous_sculk_gleam_{_level}.json", dump({
+        "parent": "minecraft:block/cube_column",
+        "textures": {"end": "deeperdarker:block/sculk_gleam",
+                     "side": f"deeperdarker:block/porous_sculk_gleam_{_level}"},
+    }))
+put("blockstates/porous_sculk_gleam.json", dump({"variants": {
+    f"gel_level={level}": {"model": f"deeperdarker:block/porous_sculk_gleam_{level}"}
+    for level in range(7)
+}}))
+put("models/item/porous_sculk_gleam.json", dump({"parent": "deeperdarker:block/porous_sculk_gleam_0"}))
+put("items/porous_sculk_gleam.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/porous_sculk_gleam"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))

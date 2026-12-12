@@ -37,6 +37,7 @@ step python3 tools/carry_liteblocks.py --check
 step python3 tools/carry_gloomglass.py --check
 step python3 tools/carry_grasslily.py --check
 step python3 tools/carry_cactusflower.py --check
+step python3 tools/carry_remaining4.py --check
 step python3 tools/gen_assets.py --check
 step python3 tools/verify_temple.py
 step python3 tools/verify_loot.py
@@ -51,6 +52,7 @@ step python3 tools/verify_liteblocks.py
 step python3 tools/verify_gloomglass.py
 step python3 tools/verify_grasslily.py
 step python3 tools/verify_cactusflower.py
+step python3 tools/verify_remaining4.py
 
 # `cargo test` writes a root Cargo.lock, and the packer would ship it.
 rm -f Cargo.lock

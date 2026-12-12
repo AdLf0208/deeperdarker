@@ -1098,6 +1098,63 @@ pub const CACTUSFLOWER_BLOCKED_BEHAVIOURS: &[&str] = &[
     "blocked(no-measured-lily-flower-effect)",
 ];
 
+/// New blocks declared this slice (three of the remaining-4 row):
+/// the 3 blockstates measured from the jar — `gloomy_geyser`
+/// (`""`-variant, cube_top model, silk-only loot; dedicated
+/// `GeyserBlock`, `DDBlocks` `DeferredBlock<GeyserBlock>`) and
+/// `infested_sculk` (`""`-variant, jar sculk model, silk-pool loot
+/// naming `minecraft:sculk`; dedicated `InfestedSculkBlock`,
+/// plain `DeferredBlock<Block>`) ride the property-free
+/// `minecraft:sculk` template (the slice-12 `gloomy_sculk`
+/// precedent); `porous_sculk_gleam` (`gel_level=0..6` variants,
+/// survives-explosion loot; dedicated `PorousSculkGleamBlock`
+/// with a static `GEL_LEVEL` integer property, plain
+/// `DeferredBlock<Block>`) rides `minecraft:sculk` plus its own
+/// `gel_level` enum `0..6` through the pin's `state_properties`
+/// channel (no vanilla template carries that property).
+/// `sculk_jaw` is not in this list (blocked whole: a
+/// `BaseEntityBlock` whose XP-stealing block entity is its
+/// behaviour core — `blocked(no-sculk-jaw-block-entity)`).
+pub const REMAINING4_NEW_BLOCK_IDS: &[&str] = &[
+    "deeperdarker:gloomy_geyser",
+    "deeperdarker:infested_sculk",
+    "deeperdarker:porous_sculk_gleam",
+];
+
+/// Recipes carried for this row: none. The jar walk (every
+/// `recipe/**` file in every namespace, 389 files) found exactly
+/// one recipe naming a carried id — the pneumaticcraft
+/// heat-properties compat entry for `gloomy_geyser`, whose type
+/// no pin loader registers (0 hits over the pin crates and SDK
+/// api-source), recorded-not-carried below.
+/// `infested_sculk` and `porous_sculk_gleam` have no jar recipe.
+pub const REMAINING4_RECIPE_IDS: &[&str] = &[];
+
+/// Behaviour verdicts recorded-not-carried this slice: all three
+/// blocks' light levels live only in registration code (no jar
+/// data file carries them; bytecode bodies are not read), so
+/// they carry their template's emission (0), the slice-10..14
+/// precedent; `GeyserBlock`'s `animateTick`/`stepOn` pieces and
+/// `InfestedSculkBlock`'s `stepOn`/`spawnAfterBreak` pieces
+/// (signature presence only) have no pin expression claimed;
+/// `PorousSculkGleamBlock`'s `randomTick`, `useItemOn` (the
+/// jar's shear-scrape subtitle is its only interaction evidence)
+/// and gel_level-driven analog output likewise stay blocked
+/// while the `gel_level` state form itself is carried as data;
+/// and `sculk_jaw` stays blocked whole on its block entity.
+pub const REMAINING4_BLOCKED_BEHAVIOURS: &[&str] = &[
+    "blocked(no-measured-light-level)",
+    "blocked(no-geyser-animate-tick)",
+    "blocked(no-geyser-step-on)",
+    "blocked(pneumaticcraft:heat_properties)",
+    "blocked(no-infested-sculk-step-on)",
+    "blocked(no-infested-sculk-spawn-after-break)",
+    "blocked(no-porous-sculk-gleam-random-tick)",
+    "blocked(no-porous-sculk-gleam-use-item-on)",
+    "blocked(no-porous-sculk-gleam-analog-output)",
+    "blocked(no-sculk-jaw-block-entity)",
+];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1722,6 +1779,55 @@ mod tests {
             ]
         );
         for id in CACTUSFLOWER_NEW_BLOCK_IDS {
+            assert!(
+                !GRASSLILY_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+            assert!(
+                !GLOOMGLASS_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+        }
+    }
+
+    #[test]
+    fn remaining4_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 15, census-remaining4-0.1.14.log):
+        // 3 carried blockstates (`gloomy_geyser` ""-variant,
+        // silk-only loot; `infested_sculk` ""-variant, silk-pool loot
+        // naming minecraft:sculk; `porous_sculk_gleam` gel_level=0..6
+        // variants, survives-explosion loot). Recipes: 0 minecraft
+        // crafting recipes name any of the three across every recipe
+        // subtree in every namespace; gloomy_geyser's one hit is the
+        // pneumaticcraft heat-properties compat entry (recorded-not-
+        // carried). `sculk_jaw` (BaseEntityBlock + XP-stealing block
+        // entity) stays blocked whole: blocked(no-sculk-jaw-block-entity).
+        assert_eq!(REMAINING4_NEW_BLOCK_IDS.len(), 3);
+        assert!(REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomy_geyser"));
+        assert!(REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:infested_sculk"));
+        assert!(REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:porous_sculk_gleam"));
+        assert!(!REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
+        assert!(REMAINING4_RECIPE_IDS.is_empty());
+        assert_eq!(
+            REMAINING4_BLOCKED_BEHAVIOURS,
+            &[
+                "blocked(no-measured-light-level)",
+                "blocked(no-geyser-animate-tick)",
+                "blocked(no-geyser-step-on)",
+                "blocked(pneumaticcraft:heat_properties)",
+                "blocked(no-infested-sculk-step-on)",
+                "blocked(no-infested-sculk-spawn-after-break)",
+                "blocked(no-porous-sculk-gleam-random-tick)",
+                "blocked(no-porous-sculk-gleam-use-item-on)",
+                "blocked(no-porous-sculk-gleam-analog-output)",
+                "blocked(no-sculk-jaw-block-entity)",
+            ]
+        );
+        for id in REMAINING4_NEW_BLOCK_IDS {
+            assert!(
+                !CACTUSFLOWER_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
             assert!(
                 !GRASSLILY_NEW_BLOCK_IDS.contains(id),
                 "{id} double-declared"
