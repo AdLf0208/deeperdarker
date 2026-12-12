@@ -92,6 +92,18 @@
 #      lite pool is echoed, not asserted). CONTROL refuses
 #      deeperdarker:lite_block on the unmodded game.
 #      SELFTEST=liteblocks inverts the lite_block count (FAIL/1).
+#   4l. slice 12 gloomglass: gloomy_sculk and soundproof_glass
+#      placed/readback parsed; the jar's one crafting recipe (4
+#      soul_dust cross around 1 glass -> 2 soundproof_glass)
+#      crafted via the table, output + consumed parsed (gloomy_
+#      sculk has no jar crafting recipe — only a PneumaticCraft
+#      heat-properties compat entry, recorded-not-carried);
+#      mining legs in survival with an iron hoe: gloomy_sculk
+#      drops nothing without silk touch (its jar table is a
+#      single silk-gated pool with no else pool), soundproof_glass
+#      drops itself (survives_explosion self-drop). CONTROL
+#      refuses deeperdarker:gloomy_sculk on the unmodded game.
+#      SELFTEST=gloomglass inverts the soundproof count (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -302,6 +314,20 @@ if [ "$CONTROL" = 1 ]; then
     esac
     n=$(wait_item deeperdarker:lite_block 1)
     [ "$n" = 0 ] || fail "control game delivered lite_block (count $n)"
+    reply=$(ctl give deeperdarker:gloomy_sculk 1 2>&1 || true)
+    echo "  give gloomy-sculk reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:gloomy_sculk" ;;
+    esac
+    n=$(wait_item deeperdarker:gloomy_sculk 1)
+    [ "$n" = 0 ] || fail "control game delivered gloomy_sculk (count $n)"
+    reply=$(ctl give deeperdarker:soundproof_glass 1 2>&1 || true)
+    echo "  give soundproof-glass reply: $reply"
+    case "$reply" in
+        *ok*true*) fail "control game accepted deeperdarker:soundproof_glass" ;;
+    esac
+    n=$(wait_item deeperdarker:soundproof_glass 1)
+    [ "$n" = 0 ] || fail "control game delivered soundproof_glass (count $n)"
     ctl tp 400 80 400 >/dev/null
     ctl wait 40 >/dev/null
     reply=$(ctl command "place structure deeperdarker:ancient_temple 400 64 400" 2>&1 || true)
@@ -1014,6 +1040,17 @@ case "$blk" in
         ;;
 esac
 cobbled_after=$(wait_item deeperdarker:cobbled_gloomslate $((cobbled_before + 1)))
+if [ "$cobbled_after" -lt $((cobbled_before + 1)) ]; then
+    # The drop can scatter east of the cell, out of standing pickup
+    # range (seen twice on slice 12 runs: on_ground at x=112.4 while
+    # the player stands at x=110). Walk onto the cell by console tp
+    # and retry the same assertion — unchanged, just reachable.
+    echo "  enriched drop not picked up from beside the cell; console tp onto the cell and retry"
+    reply=$(ctl command "tp @s 111.5 200 103.5" 2>&1 || true)
+    echo "  console tp onto enriched cell reply: $reply"
+    ctl wait 10 >/dev/null
+    cobbled_after=$(wait_item deeperdarker:cobbled_gloomslate $((cobbled_before + 1)))
+fi
 echo "  enriched mining drops: cobbled_gloomslate $cobbled_before -> $cobbled_after; lite=$(count_item deeperdarker:lite); enriched=$(count_item deeperdarker:enriched_gloomslate_bricks)"
 [ "$cobbled_after" -ge $((cobbled_before + 1)) ] || fail "mined enriched_gloomslate_bricks did not drop cobbled_gloomslate (count $cobbled_before -> $cobbled_after)"
 [ "$(count_item deeperdarker:enriched_gloomslate_bricks)" = 0 ] || fail "mined enriched_gloomslate_bricks dropped itself (the pre-slice-11 self-drop)"
@@ -1022,6 +1059,135 @@ echo "  enriched cell after break: $blk"
 case "$blk" in
     *minecraft:air*) ;;
     *) fail "enriched cell did not break to air: $blk" ;;
+esac
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
+echo "== 4l. gloomglass: readbacks, soundproof craft, mining loot legs =="
+probe gloomy_sculk 105 200 102 "gloomy_sculk"
+probe soundproof_glass 106 200 103 "soundproof_glass"
+
+for try in 1 2 3 4 5; do
+    ctl tp 100 201 102 >/dev/null
+    ctl wait 20 >/dev/null
+    reply=$(ctl interact 100 200 104 2>&1 || true)
+    echo "  reopen crafting table (try $try): $reply"
+    ctl wait 10 >/dev/null
+    [ "$(ctl screen | jq -r .craft_size)" = 3 ] && break
+done
+[ "$(ctl screen | jq -r .craft_size)" = 3 ] || fail "the crafting table did not reopen for the gloomglass phase"
+
+# soundproof_glass: 4 soul_dust in a cross around 1 glass -> 2.
+ctl give deeperdarker:soul_dust 4 >/dev/null
+ctl give minecraft:glass 1 >/dev/null
+[ "$(wait_item deeperdarker:soul_dust 4)" -ge 4 ] || fail "4 soul_dust never reached the inventory"
+[ "$(wait_item minecraft:glass 1)" -ge 1 ] || fail "1 glass never reached the inventory"
+soul_before=$(count_item deeperdarker:soul_dust)
+glass_before=$(count_item minecraft:glass)
+sound_before=$(count_item deeperdarker:soundproof_glass)
+echo "  soundproof craft before: soul_dust=$soul_before glass=$glass_before soundproof_glass=$sound_before"
+fill_grid deeperdarker:soul_dust 101 103 105 107
+fill_grid minecraft:glass 104
+ctl wait 10 >/dev/null
+echo "  grid slots: $(ctl screen | jq -c '[.slots[] | select(.slot >= 100 and .slot <= 200) | {slot, item, count}]')"
+echo "  recipe grid result: $(result_stack)"
+[ "$(result_stack)" = "deeperdarker:soundproof_glass 2" ] || fail "the soundproof cross (4 soul_dust + 1 glass) did not give deeperdarker:soundproof_glass 2"
+ctl click-slot 200 shift >/dev/null
+ctl wait 10 >/dev/null
+ctl close >/dev/null
+ctl wait 5 >/dev/null
+echo "  soul_dust: $soul_before -> $(count_item deeperdarker:soul_dust); glass: $glass_before -> $(count_item minecraft:glass); soundproof: $sound_before -> $(count_item deeperdarker:soundproof_glass)"
+[ "$(count_item deeperdarker:soul_dust)" -eq $((soul_before - 4)) ] || fail "the soundproof recipe did not consume its 4 soul_dust"
+[ "$(count_item minecraft:glass)" -eq $((glass_before - 1)) ] || fail "the soundproof recipe did not consume its 1 glass"
+[ "$(count_item deeperdarker:soundproof_glass)" -eq $((sound_before + 2)) ] || fail "the soundproof recipe did not add exactly 2 soundproof_glass"
+if [ "$SELFTEST" = gloomglass ]; then
+    [ "$(count_item deeperdarker:soundproof_glass)" = "$sound_before" ] || fail "selftest: soundproof_glass asserted unchanged but count went $sound_before -> $(count_item deeperdarker:soundproof_glass)"
+fi
+
+# Mining legs in survival with an iron hoe (the jar's hoe tag gains
+# gloomy_sculk this slice). gloomy_sculk's jar table is a single
+# silk-touch-gated pool with NO else pool: mined without silk touch
+# it drops nothing (a simplified self-drop would deliver 1).
+# soundproof_glass's jar table is a survives_explosion self-drop.
+ctl command "clear @s" >/dev/null
+ctl wait 10 >/dev/null
+reply=$(ctl tp 104 200 102 2>&1 || true)
+echo "  tp beside gloomy reply: $reply"
+ctl wait 10 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+ctl give minecraft:iron_hoe 1 >/dev/null
+[ "$(wait_item minecraft:iron_hoe 1)" -ge 1 ] || fail "iron_hoe never reached the inventory"
+select_item minecraft:iron_hoe
+reply=$(ctl break 105 200 102 2>&1 || true)
+echo "  break gloomy reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 105 200 102 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  gloomy cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 104 200 102" 2>&1 || true)
+        echo "  console tp reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 105 200 102 2>&1 || true)
+        echo "  break gloomy reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+# Walk onto the cell so anything dropped is actually picked up
+# before the zero assertion (the enriched-leg scatter lesson).
+reply=$(ctl command "tp @s 105.5 200 102.5" 2>&1 || true)
+echo "  console tp onto gloomy cell reply: $reply"
+ctl wait 20 >/dev/null
+echo "  gloomy mining: gloomy_sculk=$(count_item deeperdarker:gloomy_sculk) (expect 0 without silk touch)"
+[ "$(count_item deeperdarker:gloomy_sculk)" = 0 ] || fail "gloomy_sculk mined without silk touch dropped itself (its jar table has no else pool)"
+blk=$(ctl block 105 200 102 2>/dev/null || true)
+echo "  gloomy cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "gloomy cell did not break to air: $blk" ;;
+esac
+
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+reply=$(ctl tp 105 200 103 2>&1 || true)
+echo "  tp beside soundproof reply: $reply"
+ctl wait 10 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+select_item minecraft:iron_hoe
+reply=$(ctl break 106 200 103 2>&1 || true)
+echo "  break soundproof reply: $reply"
+ctl wait 20 >/dev/null
+blk=$(ctl block 106 200 103 2>/dev/null || true)
+case "$blk" in
+    *minecraft:air*) ;;
+    *)
+        echo "  soundproof cell still stands after first break ($blk); retrying via console tp"
+        reply=$(ctl command "tp @s 105 200 103" 2>&1 || true)
+        echo "  console tp reply: $reply"
+        ctl wait 10 >/dev/null
+        reply=$(ctl break 106 200 103 2>&1 || true)
+        echo "  break soundproof reply (retry): $reply"
+        ctl wait 20 >/dev/null
+        ;;
+esac
+sound_mined=$(wait_item deeperdarker:soundproof_glass 1)
+if [ "$sound_mined" -lt 1 ]; then
+    echo "  soundproof drop not picked up from beside the cell; console tp onto the cell and retry"
+    reply=$(ctl command "tp @s 106.5 200 103.5" 2>&1 || true)
+    echo "  console tp onto soundproof cell reply: $reply"
+    ctl wait 10 >/dev/null
+    sound_mined=$(wait_item deeperdarker:soundproof_glass 1)
+fi
+echo "  soundproof mining: soundproof_glass 0 -> $sound_mined"
+[ "$sound_mined" -ge 1 ] || fail "mined soundproof_glass did not drop itself (survives_explosion self-drop)"
+blk=$(ctl block 106 200 103 2>/dev/null || true)
+echo "  soundproof cell after break: $blk"
+case "$blk" in
+    *minecraft:air*) ;;
+    *) fail "soundproof cell did not break to air: $blk" ;;
 esac
 ctl command "gamemode creative @s" >/dev/null
 ctl wait 5 >/dev/null
@@ -1161,5 +1327,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

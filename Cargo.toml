@@ -2,7 +2,7 @@
 # Ported from: Deeper and Darker 1.4.1 (KyaniteMods/DeeperAndDarker, GPL-3.0 at tag v1.4.1),
 # Minecraft Java 1.21.1 NeoForge. Rank 1 copyleft: publishable under GPL-3.0 with source.
 name = "horizon-deeperdarker"
-version = "0.1.10"
+version = "0.1.11"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "Deeper and Darker for Horizon: gloomslate blocks, Heart of the Deep, Otherside portal formation"

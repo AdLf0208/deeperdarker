@@ -970,6 +970,40 @@ pub const LITEBLOCKS_RECIPE_IDS: &[&str] = &[
 /// (0) and the levels stay blocked, the slice-10 precedent.
 pub const LITEBLOCKS_BLOCKED_BEHAVIOURS: &[&str] = &["blocked(no-measured-light-level)"];
 
+/// New blocks declared this slice (the gloomy-sculk / soundproof-glass
+/// pair): the 2 blockstates measured from the jar — `gloomy_sculk`
+/// and `soundproof_glass`, both `""`-variant `cube_all` forms.
+/// `DDBlocks` declares both as `DeferredBlock<Block>` (javap
+/// signature listing); a dedicated `GloomySculkBlock` class exists
+/// in the jar (extends `SculkBlock`, implements `BonemealableBlock`
+/// and `SculkBehaviour`) but no `DDBlocks` registration signature
+/// names it. `sculk_jaw` is not in this list (blocked, no block
+/// entity).
+pub const GLOOMGLASS_NEW_BLOCK_IDS: &[&str] =
+    &["deeperdarker:gloomy_sculk", "deeperdarker:soundproof_glass"];
+
+/// The 1 recipe carried for this pair: the shaped
+/// `soundproof_glass` cross (4 `soul_dust` around 1 `glass` -> 2).
+/// `gloomy_sculk` has no crafting recipe in the jar (its only
+/// recipe-subtree hit is a PneumaticCraft heat-properties entry).
+pub const GLOOMGLASS_RECIPE_IDS: &[&str] = &["deeperdarker:soundproof_glass"];
+
+/// Behaviour and recipe verdicts recorded-not-carried this slice:
+/// both blocks' light levels live only in registration code (no jar
+/// data file carries them; bytecode bodies are not read), so the
+/// blocks carry their templates' emission (0), the slice-10/11
+/// precedent; `GloomySculkBlock.performBonemeal`'s custom spread
+/// (signature-measured only) has no pin expression, so it stays
+/// blocked while the sculk template's class behaviour rides the
+/// declaration; and the jar's one `gloomy_sculk` recipe-subtree
+/// entry is a `pneumaticcraft:heat_properties` compatibility file
+/// (0 pin hits for that type), recorded-not-carried.
+pub const GLOOMGLASS_BLOCKED_BEHAVIOURS: &[&str] = &[
+    "blocked(no-measured-light-level)",
+    "blocked(no-gloomy-sculk-bonemeal-spread)",
+    "blocked(pneumaticcraft:heat_properties)",
+];
+
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
 /// content-level strip mapping for mod blocks, so the glue in
@@ -1476,6 +1510,44 @@ mod tests {
             assert!(!GRIME_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
             assert!(
                 !GLOWINGVEG_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+        }
+    }
+
+    #[test]
+    fn gloomglass_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (slice 12): 2 blockstates
+        // (`gloomy_sculk` silk-touch-only loot, no crafting recipe;
+        // `soundproof_glass` survives-explosion loot, 1 shaped jar
+        // recipe). Both are plain `DeferredBlock<Block>`
+        // registrations; the dedicated GloomySculkBlock class's
+        // custom bonemeal spread stays blocked (signatures only).
+        assert_eq!(GLOOMGLASS_NEW_BLOCK_IDS.len(), 2);
+        assert!(GLOOMGLASS_NEW_BLOCK_IDS.contains(&"deeperdarker:gloomy_sculk"));
+        assert!(GLOOMGLASS_NEW_BLOCK_IDS.contains(&"deeperdarker:soundproof_glass"));
+        assert!(!GLOOMGLASS_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
+        assert_eq!(GLOOMGLASS_RECIPE_IDS, &["deeperdarker:soundproof_glass"]);
+        assert_eq!(
+            GLOOMGLASS_BLOCKED_BEHAVIOURS,
+            &[
+                "blocked(no-measured-light-level)",
+                "blocked(no-gloomy-sculk-bonemeal-spread)",
+                "blocked(pneumaticcraft:heat_properties)",
+            ]
+        );
+        for id in GLOOMGLASS_NEW_BLOCK_IDS {
+            assert!(!TEMPLE_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!DRESSED_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!ORELINE_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!SCULKVAR_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(!GRIME_NEW_BLOCK_IDS.contains(id), "{id} double-declared");
+            assert!(
+                !GLOWINGVEG_NEW_BLOCK_IDS.contains(id),
+                "{id} double-declared"
+            );
+            assert!(
+                !LITEBLOCKS_NEW_BLOCK_IDS.contains(id),
                 "{id} double-declared"
             );
         }

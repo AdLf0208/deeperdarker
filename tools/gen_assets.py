@@ -771,6 +771,28 @@ put("models/item/lite.json", dump({
     "textures": {"layer0": "deeperdarker:item/lite"},
 }))
 
+# Slice 12: gloomy_sculk + soundproof_glass. Deterministic generated
+# placeholder art, 0 jar-derived bytes. Both are cube_all in their
+# own textures; the soundproof texture is force_translucent like
+# the prepared vanilla glass model (the jar model's render_type).
+put("textures/block/gloomy_sculk.png", texture("cobbled", (44, 62, 66), (26, 38, 42)))
+put("models/block/gloomy_sculk.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": "deeperdarker:block/gloomy_sculk"},
+}))
+put("blockstates/gloomy_sculk.json", dump({"variants": {"": {"model": "deeperdarker:block/gloomy_sculk"}}}))
+put("models/item/gloomy_sculk.json", dump({"parent": "deeperdarker:block/gloomy_sculk"}))
+put("items/gloomy_sculk.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gloomy_sculk"}}))
+
+put("textures/block/soundproof_glass.png", texture("plain", (172, 196, 198), (120, 148, 152)))
+put("models/block/soundproof_glass.json", dump({
+    "parent": "minecraft:block/cube_all",
+    "textures": {"all": {"force_translucent": True, "sprite": "deeperdarker:block/soundproof_glass"}},
+}))
+put("blockstates/soundproof_glass.json", dump({"variants": {"": {"model": "deeperdarker:block/soundproof_glass"}}}))
+put("models/item/soundproof_glass.json", dump({"parent": "deeperdarker:block/soundproof_glass"}))
+put("items/soundproof_glass.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/soundproof_glass"}}))
+
 # Gleam gel item (3x3 -> gleam_gel_block recipe ingredient).
 put("textures/item/gleam_gel.png", texture("heart", (120, 180, 150), (76, 130, 102)))
 put("items/gleam_gel.json", dump({"model": {"type": "minecraft:model", "model": "deeperdarker:item/gleam_gel"}}))
