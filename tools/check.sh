@@ -10,8 +10,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
-export PATH="/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/bin/horizon-11cd443:$PATH"
-export HORIZON_SDK_BASE="${HORIZON_SDK_BASE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/sdk/11cd443/channel}"
+export PATH="/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/bin/horizon-7ec3f5b:$PATH"
+export HORIZON_SDK_BASE="${HORIZON_SDK_BASE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/sdk/7ec3f5b/channel}"
 export TMPDIR="${TMPDIR:-$PWD/target/tmp}"
 mkdir -p "$TMPDIR"
 
@@ -39,6 +39,7 @@ step python3 tools/carry_grasslily.py --check
 step python3 tools/carry_cactusflower.py --check
 step python3 tools/carry_remaining4.py --check
 step python3 tools/carry_sculkdrop.py --check
+step python3 tools/carry_wardengear.py --check
 step python3 tools/gen_assets.py --check
 step python3 tools/verify_temple.py
 step python3 tools/verify_loot.py
@@ -55,6 +56,7 @@ step python3 tools/verify_grasslily.py
 step python3 tools/verify_cactusflower.py
 step python3 tools/verify_remaining4.py
 step python3 tools/verify_sculkdrop.py
+step python3 tools/verify_wardengear.py
 
 # `cargo test` writes a root Cargo.lock, and the packer would ship it.
 rm -f Cargo.lock
@@ -63,7 +65,7 @@ cp target/horizon-mod/deeperdarker.hmod ./deeperdarker.hmod || status=1
 step sha256sum deeperdarker.hmod
 
 step cargo horizon-mod check deeperdarker.hmod
-step cargo horizon-mod fits deeperdarker.hmod --build 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be
+step cargo horizon-mod fits deeperdarker.hmod --build 7ec3f5b46c2cd06bff377e8080bffef3e7edff19
 
 rm -f Cargo.lock
 step env CARGO_INCREMENTAL=0 cargo horizon-mod build

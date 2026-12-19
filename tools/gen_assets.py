@@ -951,6 +951,57 @@ put("models/item/gleam_gel.json", dump({
 }))
 
 
+# Slice 22: the warden/resonarium gear family. Deterministic generated
+# placeholder art, 0 jar-derived bytes. Armor and tools get one item
+# texture/model each (tools use the handheld parent), and each armor
+# material gets one equipment asset with its humanoid and leggings layer
+# textures (the shape the pin's EquipmentAssetManager reads at
+# assets/<ns>/equipment/<id>.json -> textures/entity/equipment/<kind>/).
+GEAR_COLOURS = {}
+for _piece in ("helmet", "chestplate", "leggings", "boots", "sword", "axe", "pickaxe", "shovel", "hoe"):
+    GEAR_COLOURS[f"warden_{_piece}"] = ((44, 56, 72), (22, 30, 40))
+    GEAR_COLOURS[f"resonarium_{_piece}"] = ((62, 152, 172), (34, 92, 106))
+GEAR_COLOURS.update({
+    "reinforced_echo_shard": ((64, 150, 160), (36, 92, 100)),
+    "resonarium": ((70, 170, 190), (40, 104, 120)),
+    "resonarium_plate": ((86, 150, 170), (52, 96, 112)),
+    "soul_elytra": ((90, 110, 200), (52, 64, 140)),
+    "sonorous_staff": ((60, 140, 150), (34, 88, 96)),
+    "ancient_compass": ((150, 140, 90), (100, 92, 52)),
+})
+_GEAR_TOOLS = {f"{m}_{p}" for m in ("warden", "resonarium")
+               for p in ("sword", "axe", "pickaxe", "shovel", "hoe")}
+for _item, (_base, _dark) in GEAR_COLOURS.items():
+    put(f"textures/item/{_item}.png", texture("heart", _base, _dark))
+    put(f"items/{_item}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{_item}"}}))
+    put(f"models/item/{_item}.json", dump({
+        "parent": "minecraft:item/handheld" if _item in _GEAR_TOOLS else "minecraft:item/generated",
+        "textures": {"layer0": f"deeperdarker:item/{_item}"},
+    }))
+
+
+def armor_texture(base, dark):
+    """A 64x32 humanoid armor layer: flat generated colours, no jar sampling."""
+    rows = []
+    for y in range(32):
+        row = []
+        for x in range(64):
+            c = dark if (x // 2 + y // 2) % 4 == 0 else base
+            row.append((*c, 255))
+        rows.append(row)
+    return png(64, 32, rows)
+
+
+for _material, (_base, _dark) in (("warden", ((44, 56, 72), (22, 30, 40))),
+                                  ("resonarium", ((62, 152, 172), (34, 92, 106)))):
+    put(f"equipment/{_material}.json", dump({"layers": {
+        "humanoid": [{"texture": f"deeperdarker:{_material}"}],
+        "humanoid_leggings": [{"texture": f"deeperdarker:{_material}"}],
+    }}))
+    put(f"textures/entity/equipment/humanoid/{_material}.png", armor_texture(_base, _dark))
+    put(f"textures/entity/equipment/humanoid_leggings/{_material}.png", armor_texture(_base, _dark))
+
+
 def main():
     check = "--check" in sys.argv
     bad = []

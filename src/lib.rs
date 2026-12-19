@@ -5,21 +5,108 @@
 //! one native rule — using a Heart of the Deep on a reinforced-deepslate
 //! frame fills it with `otherside_portal` blocks. The frame geometry
 //! lives in [`runtime`] and is unit-tested without the game.
+//!
+//! Slice 20 adds the sculk jaw's block entity and in-block behaviour, derived
+//! from the upstream v1.4.1 source: the saved `experience` store, the
+//! entity-inside bite and the scheduled-tick re-arm. What this pin cannot
+//! express is recorded per piece in `notes.md`.
+use std::sync::Arc;
+
 use mod_api::{
-    self, BlockClick, BlockMetadata, BlockState, BlockUpdateFlags, Flow, Hand, Hooks,
-    HostBlockStates, HostSide, InteractionResult, LevelRef, ServerHost, UseItemOnBlockEvent,
-    UsePhase,
+    self, BlockClick, BlockEntityEvent, BlockEntityPart, BlockMetadata, BlockPart, BlockState,
+    BlockUpdateFlags, Compound, EntityInsideEvent, EntityWrite, Flow, Hand, Hooks, HostBlockStates,
+    HostSide, InsideEffect, InteractionResult, LevelRandomHost, LevelRef, LevelSide,
+    LevelWriteHost, Registrar, RegistrationContext, ServerHost, Tag, TickBlockEvent,
+    UseItemOnBlockEvent, UsePhase,
 };
 
 pub mod runtime;
 
 use runtime::{Cell, PortalGeom, find_portal, is_heart};
 
+/// The sculk jaw block, declared as content; this crate owns its block entity
+/// and its in-block behaviour.
+const SCULK_JAW: &str = "deeperdarker:sculk_jaw";
+
+/// The sculk jaw's block entity and block behaviour (slice 20), derived from
+/// the upstream v1.4.1 `SculkJawBlock` / `SculkJawBlockEntity`: the saved
+/// `experience` store, the entity-inside bite and the scheduled-tick re-arm.
+/// The step-on bite and the XP steal are blocked at this pin (the
+/// `block_step_on` hook has no host, `entity_inside` gets no player handle,
+/// and nothing writes a player's total experience) and are recorded in
+/// `notes.md`.
+struct SculkJaw;
+
+#[mod_api::horizon_part]
+impl BlockPart for SculkJaw {
+    /// `SculkJawBlock.entityInside`: every living entity inside is hurt for 3.
+    /// The jar steals 4 XP from a player in the same call; that half has no
+    /// player handle on the level random host (recorded blocked).
+    fn entity_inside(&self, level: &mut dyn LevelRandomHost, event: &mut EntityInsideEvent<'_>) {
+        let living = level.swept_entity().is_some_and(|swept| swept.living);
+        if !runtime::inside_hurts(living) {
+            return;
+        }
+        event.effects.run_after(
+            InsideEffect::Freeze,
+            EntityWrite::Hurt {
+                source: None,
+                amount: runtime::SCULKJAW_BITE_DAMAGE,
+            },
+        );
+    }
+
+    /// `SculkJawBlock.tick`: the scheduled tick a bite sets 35 ticks later
+    /// clears `biting`.
+    fn tick_block(&self, level: &mut dyn LevelWriteHost, event: &mut TickBlockEvent) -> Flow {
+        let pos = [event.pos.x, event.pos.y, event.pos.z];
+        let biting = level.state_property(event.state, "biting") == Some("true");
+        if let Some(next) = runtime::clears_biting_on_tick(biting) {
+            let value = if next { "true" } else { "false" };
+            level.set_block_property(
+                pos,
+                "biting",
+                value,
+                BlockUpdateFlags::NEIGHBORS.bits() | BlockUpdateFlags::CLIENTS.bits(),
+            );
+        }
+        Flow::Continue
+    }
+}
+
+#[mod_api::horizon_part]
+impl BlockEntityPart for SculkJaw {
+    /// `SculkJawBlock.newBlockEntity`: the jaw's saved `experience` starts at 0
+    /// (`SculkJawBlockEntity.loadAdditional` reads it back).
+    fn block_entity(
+        &self,
+        _level: LevelSide,
+        event: &mut BlockEntityEvent<'_>,
+    ) -> Option<Compound> {
+        (event.block == SCULK_JAW).then(jaw_initial_data)
+    }
+}
+
+/// The jaw block entity's initial saved data: the upstream `experience` field.
+fn jaw_initial_data() -> Compound {
+    let mut data = Compound::new();
+    data.insert("experience".into(), Tag::Int(0));
+    data
+}
+
 #[derive(Default)]
 struct Mod;
 
 #[mod_api::horizon_mod]
 impl Hooks for Mod {
+    /// Declare the sculk jaw block entity type and attach its Part.
+    fn register(&self, r: &mut dyn Registrar, _cx: &RegistrationContext) {
+        let kind = r.declare_block_entity_type("sculk_jaw", vec![SCULK_JAW.to_owned()]);
+        if let Err(error) = r.attach_block_entity_part(&kind, "sculk_jaw", Arc::new(SculkJaw)) {
+            eprintln!("Deeper and Darker: the sculk jaw block-entity part was refused: {error}");
+        }
+    }
+
     /// `WardenHeartItem.useOn`: a Heart of the Deep clicked against a
     /// block tries to spawn the portal in the empty interior cell on the
     /// clicked face. On success the heart is consumed (survival) and the

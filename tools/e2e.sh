@@ -4,9 +4,10 @@
 # reinforced-deepslate frame.
 #
 # The game binary is a launcher build carrying this package
-# (`ports/tools/launcher-game.sh run deeperdarker` builds it and runs this
+# (`ports/tools/gh-slice.sh (hosted) deeperdarker` builds it and runs this
 # script in one slot lease). `--offscreen` (the crafting menu needs a
-# screen) with parsed assertions only; no screenshot or visual claim is made.
+# screen) with parsed assertions; one screenshot of the jaw trio is taken
+# inside the main leg and read open as vision evidence.
 #
 # Phases (main run):
 #   1. place/give/readback of gloomslate, an unknown id is refused;
@@ -139,17 +140,35 @@
 #      mined count (FAIL/1).
 #   4p. slice 16 sculkdrop: sculk_jaw declaration piece placed/
 #      readback parsed in its jar forms (bare biting=false/
-#      can_bite=false, explicit biting=true/can_bite=true, and
-#      the ore-feature form biting=false/can_bite=true); the
-#      jar carries 0 recipes for it, so no craft leg; mining
-#      leg in survival with an iron hoe: drops nothing without
-#      silk touch (single silk-gated self-drop pool, no else
-#      pool). The block-entity behaviours (XP steal/tick/step/
-#      entity-inside/on-remove/collision) stay blocked per piece
-#      (blocked(no-sculk-jaw-block-entity) et al.). CONTROL
+#      can_bite=true — the jar constructor's default state,
+#      carried as default_state in slice 20 — explicit
+#      biting=true/can_bite=true, and the ore-feature form
+#      biting=false/can_bite=true); the jar carries 0 recipes
+#      for it, so no craft leg; mining leg in survival with an
+#      iron hoe: drops nothing without silk touch (single
+#      silk-gated self-drop pool, no else pool). CONTROL
 #      refuses deeperdarker:sculk_jaw on the unmodded game.
 #      SELFTEST=sculkdrop inverts the bare biting readback
 #      (FAIL/1).
+#   4q. slice 20 sculxjaw BE: the jaw's block entity is declared by the
+#      native part; `data get block` reads its initial experience 0,
+#      a merged experience 7 persists, and a re-created block starts
+#      at 0 again. The jar's per-biting collision shape is carried as
+#      content: feet rest at y=201 on a non-biting jaw (sculk cube)
+#      and at y=200 inside a biting one (empty shape). In survival an
+#      entity inside a biting jaw is bitten for exactly 3 health by
+#      the entity-inside part while the stone control cell leaves
+#      health unchanged. The XP steal and the step-on bite stay
+#      blocked on the pin's write surface (recorded in notes.md).
+#      SELFTEST=sculxjaw inverts the bite's health assertion (FAIL/1).
+#   4r. slice 22 wardengear: a smithing table (slots 300/301/302, result
+#      600/601/602, result 650) transforms warden_upgrade_smithing_template + netherite_
+#      chestplate + reinforced_echo_shard into warden_chestplate 1, and
+#      resonarium_upgrade_smithing_template + diamond_chestplate +
+#      resonarium_plate into resonarium_chestplate 1; each take consumes
+#      all three inputs. Worn in the chest slot, the armor attribute
+#      reads 9 (toughness 4) for warden and 8 (2) for resonarium.
+#      SELFTEST=wardengear inverts the warden result-id assertion (FAIL/1).
 #   7. slice 2 recipes: 2x2 cobbled_sculk_stone -> 4 polished_sculk_stone,
 #      2x2 polished -> 4 sculk_stone_bricks, 2x2 bricks -> 4
 #      sculk_stone_tiles, 3x3 gleam_gel -> 1 gleam_gel_block, each with
@@ -160,11 +179,15 @@
 # SELFTEST=1 asserts the filled cell is air, so the run must FAIL (EXIT:1).
 # SELFTEST=structure asserts the placed temple left no sculk_gleam, so the
 # run must FAIL (EXIT:1) at phase 5.
+# SELFTEST=sculxjaw asserts the biting jaw left health unchanged, so the
+# run must FAIL (EXIT:1) at phase 4q.
+# SELFTEST=wardengear asserts the warden smithing left the netherite base
+# unchanged, so the run must FAIL (EXIT:1) at phase 4r.
 set -euo pipefail
 
-CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CLONE/ports/deeperdarker
-CTL=${CTL:-$CLONE/ports/_shared/bin/horizon-11cd443/horizon-ctl}
+CLONE=${CLONE:-$PWD}
+PORT=${PORT:-$CLONE}
+CTL=${CTL:-$CLONE/ports/_shared/bin/horizon-7ec3f5b/horizon-ctl}
 GAME=${GAME:-$PORT/target/horizon-cargo/fast/horizon-client}
 RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
 SOCK=${SOCK:-/tmp/opencode/deeperdarker-e2e.sock}
@@ -187,7 +210,16 @@ rm -f "$SOCK"
 cd "$SCRATCH"
 
 ctl() { "$CTL" --socket "$SOCK" "$@"; }
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() { # the inverted assertions carry the hosted-pipeline marker
+    local msg="$*"
+    case "$msg" in
+        selftest*)
+            if [ "$SELFTEST" = 1 ]; then msg="$msg (selftest, must fail)"; else msg="$msg (selftest: must fail)"; fi
+            ;;
+    esac
+    echo "FAIL: $msg" >&2
+    exit 1
+}
 count_item() { ctl inventory | jq -r --arg i "$1" '[.counts[$i] // 0] | add'; }
 
 wait_item() { # item minimum
@@ -303,7 +335,7 @@ launch() { # game world
 
 if [ "$CONTROL" = 1 ]; then
     echo "== control leg (unmodded shared game): deeperdarker ids must be refused =="
-    launch "$GAME" DeeperDarkerControl
+    launch "${CONTROL_GAME:-$GAME}" DeeperDarkerControl
     reply=$(ctl give deeperdarker:heart_of_the_deep 1 2>&1 || true)
     echo "  give reply: $reply"
     case "$reply" in
@@ -1856,9 +1888,11 @@ case "$blk" in
     *biting=false*) ;;
     *) fail "sculk_jaw bare placement did not read biting=false: $blk" ;;
 esac
+# Slice 20: the jar constructor's default is can_bite=true
+# (registerDefaultState), carried as default_state.
 case "$blk" in
-    *can_bite=false*) ;;
-    *) fail "sculk_jaw bare placement did not read can_bite=false: $blk" ;;
+    *can_bite=true*) ;;
+    *) fail "sculk_jaw bare placement did not read the jar default can_bite=true: $blk" ;;
 esac
 if [ "$SELFTEST" = sculkdrop ]; then
     case "$blk" in
@@ -1890,6 +1924,23 @@ case "$blk" in
     *can_bite=true*) ;;
     *) fail "sculk_jaw did not take can_bite=true: $blk" ;;
 esac
+
+# Vision evidence (owner ruling 2026-11-25): one frame of the jaw trio,
+# taken inside this same run right after the parsed readbacks above and
+# exported with the run for the agent to read open.
+SHOTS=${SHOT_DIR:-$SCRATCH/e2e-shots}
+mkdir -p "$SHOTS"
+ctl tp 113 201 111 >/dev/null
+ctl wait 20 >/dev/null
+ctl look-at-block 113 200 109 up >/dev/null
+ctl wait 10 >/dev/null
+shot_ok=0
+for _i in 1 2 3; do
+    if ctl screenshot "$SHOTS/sculk-jaw.png" >/dev/null 2>&1 && [ -s "$SHOTS/sculk-jaw.png" ]; then shot_ok=1; break; fi
+    ctl wait 10 >/dev/null
+done
+[ "$shot_ok" = 1 ] || fail "ctl screenshot did not write $SHOTS/sculk-jaw.png"
+echo "  screenshot: sculk-jaw.png $(sha256sum "$SHOTS/sculk-jaw.png" | cut -d' ' -f1) ($(stat -c %s "$SHOTS/sculk-jaw.png") bytes)"
 
 # Mining leg in survival with an iron hoe (the jar hoe tag gains
 # sculk_jaw this slice). Its jar table is a single silk-touch-
@@ -1933,6 +1984,201 @@ case "$blk" in
     *minecraft:air*) ;;
     *) fail "sculk_jaw cell did not break to air: $blk" ;;
 esac
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
+echo "== 4q. sculxjaw BE: experience store, biting collision, entity-inside bite =="
+# Fresh rig row east of the 4p cells. The block entity is declared by the
+# native part (declare_block_entity_type + attach_block_entity_part) and
+# starts with the upstream `experience` field; the jar's collision shape is
+# empty exactly while biting (carried as content), so an entity falls inside
+# a biting jaw and the entity-inside bite runs there.
+ctl fill 119 199 108 124 199 110 stone >/dev/null
+ctl wait 10 >/dev/null
+ctl setblock 120 200 109 "deeperdarker:sculk_jaw[biting=false,can_bite=true]" >/dev/null
+ctl setblock 121 200 109 "deeperdarker:sculk_jaw[biting=true,can_bite=true]" >/dev/null
+ctl setblock 123 200 109 minecraft:stone >/dev/null
+ctl wait 10 >/dev/null
+out=$(ctl command "data get block 120 200 109" 2>/dev/null | chat_text || true)
+echo "  data get block jaw A: $out"
+case "$out" in
+    *deeperdarker:sculk_jaw*) ;;
+    *) fail "jaw A has no declared block entity: $out" ;;
+esac
+case "$out" in
+    *experience*0*) ;;
+    *) fail "jaw A block entity did not start with experience 0: $out" ;;
+esac
+ctl command "data merge block 120 200 109 {experience: 7}" >/dev/null || true
+ctl wait 5 >/dev/null
+out=$(ctl command "data get block 120 200 109" 2>/dev/null | chat_text || true)
+echo "  data get block jaw A after merge: $out"
+case "$out" in
+    *experience*7*) ;;
+    *) fail "jaw A block entity did not keep the merged experience 7: $out" ;;
+esac
+# A re-created block gets the part's initial data again.
+ctl setblock 120 200 109 minecraft:air >/dev/null
+ctl wait 5 >/dev/null
+ctl setblock 120 200 109 "deeperdarker:sculk_jaw[biting=false,can_bite=true]" >/dev/null
+ctl wait 5 >/dev/null
+out=$(ctl command "data get block 120 200 109" 2>/dev/null | chat_text || true)
+echo "  data get block jaw A re-created: $out"
+case "$out" in
+    *experience*0*) ;;
+    *) fail "re-created jaw block entity did not restart at experience 0: $out" ;;
+esac
+# Collision differential: a non-biting jaw is the sculk cube (feet at
+# y=201); a biting one has the empty shape (feet on the floor top, y=200).
+ctl tp 120.5 201.5 109.5 >/dev/null
+ctl wait 40 >/dev/null
+y=$(ctl state | jq -r '.player.position[1]')
+echo "  standing on biting=false jaw: y=$y (expect ~201)"
+awk -v y="$y" 'BEGIN { exit !(y > 200.9 && y < 201.1) }' \
+    || fail "non-biting sculk_jaw did not collide like the sculk cube (y=$y)"
+ctl tp 121.5 201.5 109.5 >/dev/null
+ctl wait 40 >/dev/null
+y=$(ctl state | jq -r '.player.position[1]')
+echo "  standing in biting=true jaw: y=$y (expect ~200)"
+awk -v y="$y" 'BEGIN { exit !(y > 199.9 && y < 200.1) }' \
+    || fail "biting sculk_jaw did not let the player through (y=$y)"
+# Entity-inside differential in survival: inside the biting jaw the living
+# entity is bitten for exactly 3; the stone control cell leaves health alone.
+ctl command "tp @s 119.5 200 108.5" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+# A full bar first, so the bite is the only health change measured.
+ctl command "effect give @s minecraft:instant_health 1 4" >/dev/null || true
+ctl wait 5 >/dev/null
+h0=$(ctl state | jq -r '.player.health')
+ctl command "tp @s 123.5 201.5 109.5" >/dev/null
+ctl wait 20 >/dev/null
+hc=$(ctl state | jq -r '.player.health')
+echo "  stone control health: $h0 -> $hc"
+[ "$hc" = "$h0" ] || fail "stone control cell changed health $h0 -> $hc"
+ctl command "tp @s 121.5 200.2 109.5" >/dev/null
+ctl wait 3 >/dev/null
+h1=$(ctl state | jq -r '.player.health')
+ctl command "tp @s 119.5 200 108.5" >/dev/null
+ctl wait 10 >/dev/null
+echo "  biting jaw health: $h0 -> $h1 (expect exactly one 3-point bite)"
+if [ "$SELFTEST" = sculxjaw ]; then
+    [ "$h1" = "$h0" ] || fail "selftest: biting sculk_jaw asserted harmless but health went $h0 -> $h1"
+fi
+awk -v a="$h0" -v b="$h1" 'BEGIN { exit !(a - b == 3) }' \
+    || fail "biting sculk_jaw did not bite exactly 3 (health $h0 -> $h1)"
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 5 >/dev/null
+
+echo "== 4r. wardengear: smithing table transforms + armor value =="
+# The carried gear family's smithing_transform recipes are vanilla-typed
+# data, so the smithing table itself is the proof: place template/base/
+# addition in the three inputs (ctl slots 300/301/302, result 303), assert
+# the result slot, take it, assert all three consumed, then wear the
+# result through the armor slot and read the attribute back.
+ctl fill 128 199 98 136 199 102 stone >/dev/null
+ctl wait 5 >/dev/null
+ctl setblock 130 200 100 minecraft:smithing_table >/dev/null
+ctl wait 5 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 5 >/dev/null
+ctl tp 130 200 102 >/dev/null
+ctl wait 20 >/dev/null
+
+smith_open() {
+    local try reply
+    for try in 1 2 3 4 5; do
+        reply=$(ctl interact 130 200 100 2>&1 || true)
+        echo "  open smithing table (try $try): $reply"
+        ctl wait 10 >/dev/null
+        ctl screen | jq -e '[.slots[].slot] | any(. >= 600)' >/dev/null 2>&1 && return 0
+        ctl tp 130 200 102 >/dev/null
+        ctl wait 5 >/dev/null
+    done
+    return 1
+}
+
+smith_put() { # item target-slot
+    local from
+    from=$(menu_slot "$1")
+    [ "$from" -ge 0 ] || fail "$1 never reached the smithing menu"
+    ctl click-slot "$from" >/dev/null
+    ctl wait 3 >/dev/null
+    ctl click-slot "$2" >/dev/null
+    ctl wait 3 >/dev/null
+}
+
+smith_leg() { # template base addition expected-result
+    local tmpl=$1 base=$2 add=$3 expect=$4 res left
+    echo "  -- $expect --"
+    ctl give "$tmpl" 1 >/dev/null
+    ctl give "$base" 1 >/dev/null
+    ctl give "$add" 1 >/dev/null
+    ctl wait 10 >/dev/null
+    wait_item "$tmpl" 1 >/dev/null
+    wait_item "$base" 1 >/dev/null
+    wait_item "$add" 1 >/dev/null
+    smith_open || fail "the smithing table did not open"
+    smith_put "$tmpl" 600
+    smith_put "$base" 601
+    smith_put "$add" 602
+    ctl wait 5 >/dev/null
+    res=$(ctl screen | jq -r '.slots[] | select(.slot == 650) | "\(.item) \(.count)"')
+    echo "  result slot: $res (expect $expect 1)"
+    if [ "$SELFTEST" = wardengear ] && [ "$expect" = deeperdarker:warden_chestplate ]; then
+        [ "$res" = "$base 1" ] || fail "selftest: warden smithing asserted the base unchanged but result is $res"
+    fi
+    [ "$res" = "$expect 1" ] || fail "smithing did not give $expect 1 (result slot $res)"
+    if [ "$expect" = deeperdarker:warden_chestplate ]; then
+        # Vision evidence: the open smithing GUI with the three inputs and
+        # the result. Logged, not asserted, so a screen capture failure
+        # cannot hide a behaviour verdict.
+        local shot="$SHOTS/warden-smithing.png" n=0
+        while [ "$n" -lt 3 ] && ! { ctl screenshot "$shot" >/dev/null 2>&1 && [ -s "$shot" ]; }; do
+            n=$((n + 1))
+            ctl wait 5 >/dev/null
+        done
+        if [ -s "$shot" ]; then
+            echo "  screenshot: warden-smithing.png $(sha256sum "$shot" | cut -d' ' -f1) ($(stat -c %s "$shot") bytes)"
+        else
+            echo "  screenshot: warden-smithing.png NOT captured (3 tries)"
+        fi
+    fi
+    ctl click-slot 650 shift >/dev/null
+    ctl wait 5 >/dev/null
+    left=$(ctl screen | jq -c '[.slots[] | select(.slot >= 600 and .slot <= 602) | .item]')
+    echo "  input slots after take: $left; inventory: template=$(count_item "$tmpl") base=$(count_item "$base") addition=$(count_item "$add") result=$(count_item "$expect")"
+    [ "$left" = "[null,null,null]" ] || fail "smithing did not consume its three inputs (slots $left)"
+    [ "$(count_item "$tmpl")" = 0 ] || fail "smithing left a template in the inventory"
+    [ "$(count_item "$base")" = 0 ] || fail "smithing left the base in the inventory"
+    [ "$(count_item "$add")" = 0 ] || fail "smithing left the addition in the inventory"
+    [ "$(count_item "$expect")" = 1 ] || fail "smithing did not add the result"
+    ctl close >/dev/null
+    ctl wait 5 >/dev/null
+}
+
+armor_value() { # worn-slot armor toughness
+    local item value
+    item=$(ctl inventory | jq -r '.armor[] | select(.slot == 501) | .item')
+    echo "  worn chestplate: $item"
+    [ "$item" = "$1" ] || fail "$1 was not worn in the chest slot ($item)"
+    value=$(ctl command "attribute @s minecraft:armor get" 2>/dev/null | chat_text || true)
+    echo "  armor attribute: $value (expect $2)"
+    echo "$value" | grep -qE "is $2(\.0)?$" || fail "armor attribute is not $2: $value"
+    value=$(ctl command "attribute @s minecraft:armor_toughness get" 2>/dev/null | chat_text || true)
+    echo "  armor toughness: $value (expect $3)"
+    echo "$value" | grep -qE "is $3(\.0)?$" || fail "armor toughness is not $3: $value"
+}
+
+smith_leg deeperdarker:warden_upgrade_smithing_template minecraft:netherite_chestplate deeperdarker:reinforced_echo_shard deeperdarker:warden_chestplate
+smith_leg deeperdarker:resonarium_upgrade_smithing_template minecraft:diamond_chestplate deeperdarker:resonarium_plate deeperdarker:resonarium_chestplate
+ctl command "item replace entity @s armor.chest with deeperdarker:warden_chestplate" >/dev/null
+ctl wait 5 >/dev/null
+armor_value deeperdarker:warden_chestplate 9 4
+ctl command "item replace entity @s armor.chest with deeperdarker:resonarium_chestplate" >/dev/null
+ctl wait 5 >/dev/null
+armor_value deeperdarker:resonarium_chestplate 8 2
 ctl command "gamemode creative @s" >/dev/null
 ctl wait 5 >/dev/null
 
@@ -2071,5 +2317,5 @@ craft_expect deeperdarker:polished_sculk_stone 4 "deeperdarker:sculk_stone_brick
 craft_expect deeperdarker:sculk_stone_bricks 4 "deeperdarker:sculk_stone_tiles 4" 4 100 101 103 104
 craft_expect deeperdarker:gleam_gel 9 "deeperdarker:gleam_gel_block 1" 9 100 101 102 103 104 105 106 107 108
 
-echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), cactusflower (gloomy_cactus age=0/age=15 readbacks, lily_flower waterlogged=false/true readbacks, 1 gloomy_cactus smelted to 1 orange dye with input consumed, both blocks mined drop themselves), remaining4 (gloomy_geyser/infested_sculk bare readbacks, porous_sculk_gleam gel_level=0/3/6 readbacks, 0 jar crafting recipes for the three, gloomy_geyser+infested_sculk mined without silk touch drop nothing, porous_sculk_gleam mined drops itself), sculkdrop (sculk_jaw biting=false/can_bite=false bare, biting=true/can_bite=true and biting=false/can_bite=true readbacks, 0 jar recipes, sculk_jaw mined without silk touch drops nothing), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
+echo "PASS: portal formed (4 cells axis=x, heart consumed), broken frame refused, recipe crafted 4 polished (ingredients consumed), echo wood (4 planks from 1 log, leaves/sapling/soil readback, stairs/wood/stripped-wood crafts, axe strip), bloom wood (4 planks from 1 stem, moss/sculk/stem readback, stairs craft, axe strip), dressed stone (4 tiles from 4 bricks, polished slab craft + readback), oreline (gloomslate_iron_ore smelted and blasted to 1 iron ingot each with the ore consumed, ore readback, gloomslate_light 1 from 4 gloomslate + 1 sculk_gleam with both consumed), sculkvariants (sculk_stone_brick_stairs 4 from 6 sculk_stone_bricks consumed, sculk_stone_coal_ore smelted to 1 minecraft:coal with ore consumed, brick-stairs readback), grime (sculk_grime_brick_stairs 4 from 6 sculk_grime_bricks consumed, brick-stairs readback), glowingveg (six forms readback, vines growth at speed 1000 not 0, berry pick clears berries and delivers a berry item), liteblocks (both blocks readback, 4 lite -> 1 lite_block, 1 lite_block -> 4 lite, bordered 1 from 4 gloomslate + 1 lite_block with ingredients consumed, enriched bricks mined to cobbled_gloomslate), gloomglass (both blocks readback, 2 soundproof_glass from 4 soul_dust + 1 glass with ingredients consumed, gloomy_sculk mined without silk touch drops nothing, soundproof_glass mined drops itself), grasslily (gloomy_grass and ice_lily readback incl. has_flower=false/true forms, gloomy_grass by hand drops nothing but with shears drops itself, ice_lily mined drops itself), cactusflower (gloomy_cactus age=0/age=15 readbacks, lily_flower waterlogged=false/true readbacks, 1 gloomy_cactus smelted to 1 orange dye with input consumed, both blocks mined drop themselves), remaining4 (gloomy_geyser/infested_sculk bare readbacks, porous_sculk_gleam gel_level=0/3/6 readbacks, 0 jar crafting recipes for the three, gloomy_geyser+infested_sculk mined without silk touch drop nothing, porous_sculk_gleam mined drops itself), sculkdrop (sculk_jaw biting=false/can_bite=true bare, biting=true/can_bite=true and biting=false/can_bite=true readbacks, 0 jar recipes, sculk_jaw mined without silk touch drops nothing), sculxjaw BE (block entity experience 0 -> merged 7 -> 0 after re-create, feet y=201 on the non-biting jaw vs y=200 inside the biting one, entity-inside bite exactly 3 in survival while the stone control stays unhurt), wardengear (smithing table: warden_chestplate 1 from template+netherite_chestplate+reinforced_echo_shard with all three consumed, resonarium_chestplate 1 from template+diamond_chestplate+resonarium_plate with all three consumed, worn armor attribute 9/toughness 4 then 8/2), temple placed (sculk_gleam >= 5 over 0), temple chests rolled loot in the carried union ($LOOT_STACKS stacks:$LOOT_IDS), sculk recipes crafted"
 exit 0

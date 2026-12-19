@@ -1180,22 +1180,98 @@ pub const SCULKJAW_RECIPE_IDS: &[&str] = &[];
 /// block's light level lives only in registration code (no jar
 /// data file carries it; bytecode bodies are not read), so it
 /// carries the template's emission (0), the slice-10..15
-/// precedent; and the `BaseEntityBlock` core (BE type + XP
-/// store/persistence) with its scheduled tick, step-on,
-/// entity-inside, XP-steal, on-remove and state-dependent
-/// collision-shape pieces (signature presence only) stay
-/// blocked per piece while the declaration state forms
-/// themselves are carried as data.
+/// precedent; and the pieces the pin's write surface cannot
+/// carry stay blocked: the step-on hook is listen-only with no
+/// host (`blocked(no-sculk-jaw-step-on)`), the XP steal needs a
+/// player handle the entity-inside host does not expose and a
+/// total-experience setter the XP host does not offer
+/// (`blocked(no-sculk-jaw-xp-steal)`,
+/// `blocked(no-player-total-experience-setter)`), and the
+/// on-remove XP pop has no surface
+/// (`blocked(no-sculk-jaw-on-remove)`). The BE type + XP store,
+/// the entity-inside bite damage and the scheduled-tick re-arm are
+/// implemented (slices 20's native part).
 pub const SCULKJAW_BLOCKED_BEHAVIOURS: &[&str] = &[
     "blocked(no-measured-light-level)",
-    "blocked(no-sculk-jaw-block-entity)",
-    "blocked(no-sculk-jaw-tick)",
     "blocked(no-sculk-jaw-step-on)",
-    "blocked(no-sculk-jaw-entity-inside)",
     "blocked(no-sculk-jaw-xp-steal)",
+    "blocked(no-player-total-experience-setter)",
     "blocked(no-sculk-jaw-on-remove)",
-    "blocked(no-sculk-jaw-collision-shape)",
 ];
+
+/// The sculk jaw's bite damage, derived from the v1.4.1 source (slice 20):
+/// `SculkJawBlock.stepOn` and `entityInside` both hurt a living entity for 3
+/// with the mod's `bite` damage type.
+pub const SCULKJAW_BITE_DAMAGE: f32 = 3.0;
+
+/// The XP one bite steals: both call sites pass 4 to
+/// `SculkJawBlockEntity.stealXP(player, 4)` (slice 20 derivation).
+pub const SCULKJAW_BITE_XP: i32 = 4;
+
+/// The scheduled-tick delay a bite sets: `level.scheduleTick(pos, this, 35)`;
+/// the tick clears `biting` (slice 20 derivation).
+pub const SCULKJAW_BITE_TICKS: i32 = 35;
+
+/// What `SculkJawBlockEntity.stealXP` takes from a player and keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct XpTake {
+    /// Points taken from the player.
+    pub taken: i32,
+    /// The block entity's stored XP after the take.
+    pub stored_after: i32,
+}
+
+/// `SculkJawBlockEntity.stealXP(player, 4)`: a player at level 0 with fewer
+/// than 4 total points loses all they have, otherwise exactly 4 points. The
+/// caller zeroes the total in the first case and gives -4 points in the
+/// second (slice 20 derivation).
+#[must_use]
+pub fn steal_xp(stored: i32, level: i32, total: i32) -> XpTake {
+    let taken = if level == 0 && total < SCULKJAW_BITE_XP {
+        total.max(0)
+    } else {
+        SCULKJAW_BITE_XP
+    };
+    XpTake {
+        taken,
+        stored_after: stored.saturating_add(taken),
+    }
+}
+
+/// Whether a contact bites, from `SculkJawBlock.stepOn`'s guards: a creative
+/// or crouching player and a monster in the `deeperdarker:sculk` tag are
+/// skipped; the jaw must have `can_bite` and the entity must be living.
+#[must_use]
+pub fn step_bites(
+    can_bite: bool,
+    living: bool,
+    player: bool,
+    creative: bool,
+    crouching: bool,
+    sculk_monster: bool,
+) -> bool {
+    if player && (creative || crouching) {
+        return false;
+    }
+    if sculk_monster {
+        return false;
+    }
+    can_bite && living
+}
+
+/// `SculkJawBlock.entityInside` has no `can_bite`/`biting` guard: any living
+/// entity inside is hurt.
+#[must_use]
+pub fn inside_hurts(living: bool) -> bool {
+    living
+}
+
+/// The scheduled tick's action: a biting jaw clears `biting`; a non-biting
+/// one has nothing to do.
+#[must_use]
+pub fn clears_biting_on_tick(biting: bool) -> Option<bool> {
+    biting.then_some(false)
+}
 
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
@@ -1224,6 +1300,176 @@ pub fn rules_for_block(id: &str) -> Vec<&'static DegradationRule> {
         .iter()
         .filter(|r| r.input_block == id)
         .collect()
+}
+
+/// One smithing-table transformation of the warden/resonarium gear family:
+/// template + base + addition -> result, exactly the jar's
+/// `minecraft:smithing_transform` recipes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GearSmithing {
+    /// The smithing template the recipe requires.
+    pub template: &'static str,
+    /// The item in the base slot.
+    pub base: &'static str,
+    /// The item in the addition slot.
+    pub addition: &'static str,
+    /// The item the result slot shows.
+    pub result: &'static str,
+}
+
+/// Every smithing transformation the family ships (the jar's 18 smithing
+/// recipes: 9 warden gear from netherite, 9 resonarium gear from diamond).
+pub const GEAR_SMITHING: &[GearSmithing] = &[
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_helmet",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_helmet",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_chestplate",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_chestplate",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_leggings",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_leggings",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_boots",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_boots",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_sword",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_sword",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_axe",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_axe",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_pickaxe",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_pickaxe",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_shovel",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_shovel",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_hoe",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_hoe",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_helmet",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_helmet",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_chestplate",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_chestplate",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_leggings",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_leggings",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_boots",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_boots",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_sword",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_sword",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_axe",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_axe",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_pickaxe",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_pickaxe",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_shovel",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_shovel",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_hoe",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_hoe",
+    },
+];
+
+/// Each carried armor piece's contribution: (id, armor points, toughness).
+/// Upstream `DDArmorMaterials`: warden 4/9/7/4 defense, toughness 4;
+/// resonarium 3/8/6/3, toughness 2.
+pub const GEAR_ARMOR: &[(&str, u32, f64)] = &[
+    ("deeperdarker:warden_helmet", 4, 4.0),
+    ("deeperdarker:warden_chestplate", 9, 4.0),
+    ("deeperdarker:warden_leggings", 7, 4.0),
+    ("deeperdarker:warden_boots", 4, 4.0),
+    ("deeperdarker:resonarium_helmet", 3, 2.0),
+    ("deeperdarker:resonarium_chestplate", 8, 2.0),
+    ("deeperdarker:resonarium_leggings", 6, 2.0),
+    ("deeperdarker:resonarium_boots", 3, 2.0),
+];
+
+/// The result a smithing table shows for exactly this template/base/addition,
+/// or `None` when no carried recipe matches the triple.
+#[must_use]
+pub fn smithing_result(template: &str, base: &str, addition: &str) -> Option<&'static str> {
+    GEAR_SMITHING
+        .iter()
+        .find(|gear| gear.template == template && gear.base == base && gear.addition == addition)
+        .map(|gear| gear.result)
+}
+
+/// The armor points a carried gear piece contributes.
+#[must_use]
+pub fn armor_points(id: &str) -> Option<u32> {
+    GEAR_ARMOR
+        .iter()
+        .find(|(piece, _, _)| *piece == id)
+        .map(|(_, points, _)| *points)
+}
+
+/// The armor toughness a carried armor piece contributes.
+#[must_use]
+pub fn armor_toughness(id: &str) -> Option<f64> {
+    GEAR_ARMOR
+        .iter()
+        .find(|(piece, _, _)| *piece == id)
+        .map(|(_, _, toughness)| *toughness)
 }
 
 #[cfg(test)]
@@ -1883,29 +2129,30 @@ mod tests {
 
     #[test]
     fn sculkjaw_census_matches_the_jar_inventory() {
-        // Jar 1.4.1 measured (slice 16, census-sculkdrop-0.1.15.log):
+        // Jar 1.4.1 measured (slice 16, census-sculkdrop-0.1.15.log;
+        // v1.4.1 source read in slice 20, clone deleted):
         // 1 blockstate (`biting=false/true` variants on cube_top
         // models); the worldgen ore feature names the full state
-        // set {biting=false, can_bite=true}. Loot: a single
-        // silk-gated self-drop pool with no else pool. Recipes: 0
-        // in every namespace/subtree. Hoe tag: sculk_jaw is the jar
-        // list's last member. The declaration + state + loot carry
-        // as data; the BaseEntityBlock core (XP steal/store) and
-        // its tick/step/entity-inside/XP-steal/on-remove/collision
-        // pieces stay blocked per piece.
+        // set {biting=false, can_bite=true}; the constructor's
+        // default is {biting=false, can_bite=true} and
+        // getCollisionShape is empty while biting (both carried as
+        // content). Loot: a single silk-gated self-drop pool with
+        // no else pool. Recipes: 0 in every namespace/subtree.
+        // Hoe tag: sculk_jaw is the jar list's last member. The BE
+        // type + XP store, the entity-inside bite and the
+        // scheduled-tick re-arm are native; the step-on/XP-steal/
+        // on-remove pieces stay blocked on the pin's write
+        // surface.
         assert_eq!(SCULKJAW_NEW_BLOCK_IDS, &["deeperdarker:sculk_jaw"]);
         assert!(SCULKJAW_RECIPE_IDS.is_empty());
         assert_eq!(
             SCULKJAW_BLOCKED_BEHAVIOURS,
             &[
                 "blocked(no-measured-light-level)",
-                "blocked(no-sculk-jaw-block-entity)",
-                "blocked(no-sculk-jaw-tick)",
                 "blocked(no-sculk-jaw-step-on)",
-                "blocked(no-sculk-jaw-entity-inside)",
                 "blocked(no-sculk-jaw-xp-steal)",
+                "blocked(no-player-total-experience-setter)",
                 "blocked(no-sculk-jaw-on-remove)",
-                "blocked(no-sculk-jaw-collision-shape)",
             ]
         );
         assert!(!REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
@@ -1925,5 +2172,124 @@ mod tests {
                 .all(|r| r.input_block != TEMPLE_SIGNATURE_BLOCK
                     && r.output_block != TEMPLE_SIGNATURE_BLOCK)
         );
+    }
+
+    #[test]
+    fn sculxjaw_xp_steal_matches_the_upstream_rule() {
+        // Derived from KyaniteMods/DeeperAndDarker v1.4.1
+        // (SculkJawBlockEntity.stealXP): level 0 with fewer than 4
+        // total points loses all of them, otherwise exactly 4.
+        assert_eq!(
+            steal_xp(0, 0, 2),
+            XpTake {
+                taken: 2,
+                stored_after: 2
+            }
+        );
+        assert_eq!(
+            steal_xp(2, 0, 4),
+            XpTake {
+                taken: 4,
+                stored_after: 6
+            }
+        );
+        assert_eq!(
+            steal_xp(3, 5, 100),
+            XpTake {
+                taken: 4,
+                stored_after: 7
+            }
+        );
+        assert_eq!(
+            steal_xp(0, 0, 0),
+            XpTake {
+                taken: 0,
+                stored_after: 0
+            }
+        );
+    }
+
+    #[test]
+    fn sculxjaw_step_gate_matches_the_upstream_guards() {
+        // A plain living player on a can_bite jaw bites; a creative
+        // or crouching player and a sculk-tagged monster are skipped;
+        // can_bite=false and a non-living entity never bite.
+        assert!(step_bites(true, true, true, false, false, false));
+        assert!(!step_bites(true, true, true, true, false, false));
+        assert!(!step_bites(true, true, true, false, true, false));
+        assert!(!step_bites(true, true, false, false, false, true));
+        assert!(!step_bites(false, true, true, false, false, false));
+        assert!(!step_bites(true, false, false, false, false, false));
+    }
+
+    #[test]
+    fn sculxjaw_inside_and_tick_rules_match_the_upstream_behaviour() {
+        assert!(inside_hurts(true));
+        assert!(!inside_hurts(false));
+        assert_eq!(clears_biting_on_tick(true), Some(false));
+        assert_eq!(clears_biting_on_tick(false), None);
+        assert_eq!(
+            (SCULKJAW_BITE_DAMAGE, SCULKJAW_BITE_XP, SCULKJAW_BITE_TICKS),
+            (3.0, 4, 35)
+        );
+    }
+
+    #[test]
+    fn wardengear_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured: the gear family ships 18 smithing_transform
+        // recipes (9 per material) plus 7 shaped/shapeless crafts, and its
+        // two armor materials' defense tables are 4/9/7/4 and 3/8/6/3.
+        assert_eq!(GEAR_SMITHING.len(), 18);
+        assert_eq!(
+            GEAR_SMITHING
+                .iter()
+                .filter(|g| g.template == "deeperdarker:warden_upgrade_smithing_template")
+                .count(),
+            9
+        );
+        assert_eq!(
+            smithing_result(
+                "deeperdarker:warden_upgrade_smithing_template",
+                "minecraft:netherite_chestplate",
+                "deeperdarker:reinforced_echo_shard"
+            ),
+            Some("deeperdarker:warden_chestplate")
+        );
+        assert_eq!(
+            smithing_result(
+                "deeperdarker:resonarium_upgrade_smithing_template",
+                "minecraft:diamond_chestplate",
+                "deeperdarker:resonarium_plate"
+            ),
+            Some("deeperdarker:resonarium_chestplate")
+        );
+        assert_eq!(
+            smithing_result(
+                "deeperdarker:warden_upgrade_smithing_template",
+                "minecraft:diamond_chestplate",
+                "deeperdarker:reinforced_echo_shard"
+            ),
+            None
+        );
+        assert_eq!(armor_points("deeperdarker:warden_chestplate"), Some(9));
+        assert_eq!(armor_points("deeperdarker:resonarium_chestplate"), Some(8));
+        assert_eq!(armor_points("deeperdarker:warden_leggings"), Some(7));
+        assert_eq!(armor_points("deeperdarker:resonarium_helmet"), Some(3));
+        assert_eq!(armor_points("deeperdarker:warden_sword"), None);
+        assert_eq!(armor_toughness("deeperdarker:warden_chestplate"), Some(4.0));
+        assert_eq!(
+            armor_toughness("deeperdarker:resonarium_chestplate"),
+            Some(2.0)
+        );
+        let warden: u32 = ["helmet", "chestplate", "leggings", "boots"]
+            .iter()
+            .filter_map(|piece| armor_points(&format!("deeperdarker:warden_{piece}")))
+            .sum();
+        assert_eq!(warden, 24);
+        let resonarium: u32 = ["helmet", "chestplate", "leggings", "boots"]
+            .iter()
+            .filter_map(|piece| armor_points(&format!("deeperdarker:resonarium_{piece}")))
+            .sum();
+        assert_eq!(resonarium, 20);
     }
 }

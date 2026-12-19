@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JAR = ROOT.parents[1] / "ports" / "_shared" / "licence-cache" / "deeperdarker-neoforge-1.21.1-1.4.1.jar"
 RES = Path("/home/adlf/Desktop/horizon/.local/horizon-client/26.3")
-PIN = ROOT.parents[1] / "ports" / "_shared" / "pins" / "horizon-11cd443"
+PIN = ROOT.parents[1] / "ports" / "_shared" / "pins" / "horizon-7ec3f5b"
 
 BLOCKS = [
     "gloomslate_coal_ore", "gloomslate_copper_ore", "gloomslate_gold_ore",
