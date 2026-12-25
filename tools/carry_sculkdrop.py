@@ -10,17 +10,27 @@ Validated against the pin BEFORE anything is written (slices
 prepared 26.3 facts with an item and emission 0, no vanilla
 template may already carry `biting`/`can_bite` (the own-property
 channel is the only route), only closed-schema fields are
-emitted (`template`, `item`, `state_properties`, `properties`),
-and no `sounds` field at all (slice-3 crash lesson).
+emitted (`template`, `item`, `state_properties`, `properties`,
+`default_state`, `collision_shapes`), and no `sounds` field at
+all (slice-3 crash lesson).
+
+Slice 20 derivation (KyaniteMods/DeeperAndDarker v1.4.1 source
+read; the clone deleted after recording): `SculkJawBlock`'s
+constructor defaults the state to {biting=false, can_bite=true},
+and `getCollisionShape` is empty exactly while `biting` (else the
+sculk cube). Both are jar data expressed in the declaration, so
+`default_state` and a `biting`-keyed `collision_shapes` table are
+carried here.
 
 Per-piece verdicts (jar classes measured by javap signature
-listing only, no bytecode bodies read; pin surfaces grepped by
-symbol in surface.json at 11cd443):
+listing and the v1.4.1 source bodies; pin surfaces grepped by
+symbol in surface.json at the campaign pin):
 - CARRIED (data): the declaration on the `minecraft:sculk`
   template (property-free full cube, item, emission 0 — the
   slice-12/15 sculk-family precedent) plus its two own boolean
   state properties `biting` and `can_bite` via the pin's
-  `state_properties` channel. Evidence: the jar blockstate
+  `state_properties` channel, the jar's default state and the
+  per-`biting` collision shape. Evidence: the jar blockstate
   variants key on `biting=false/true` (cube_top models, measured
   not carried) and the jar worldgen configured feature
   `ore_sculk_jaw` names the full state set {biting=false,
@@ -31,25 +41,21 @@ symbol in surface.json at 11cd443):
   art (two cube_top models selected by `biting`; `can_bite`
   shares the model per biting value, the jar's own variant
   keying).
-- BLOCKED per piece (pin symbols exist — `Registrar::
-  block_entity_type` / `BlockEntitiesRegistrar::
-  declare_block_entity_type`, `BlockEntityPart::
-  block_entity_tick`, `hook:tick_block`, `hook:block_step_on`,
-  `hook:entity_inside`, `PlayerRef::experience` /
-  `give_experience_points` / `set_experience_points` — but the
-  exact trigger/amount/delay semantics live in the jar's unread
-  bytecode bodies, so no piece is expressible *exactly* from
-  the permitted evidence; slices 10-15 precedent):
-  `blocked(no-sculk-jaw-block-entity)` (the BE type + XP
-  store/persistence core: `SculkJawBlockEntity.experience`,
-  `stealXP(Player,int)`, `storedXP()`, load/saveAdditional) /
-  `blocked(no-sculk-jaw-tick)` (scheduled `Block.tick`) /
-  `blocked(no-sculk-jaw-step-on)` / `blocked(no-sculk-jaw-
-  entity-inside)` / `blocked(no-sculk-jaw-xp-steal)` (the stolen
-  amount and conditions are derivation-absent) /
-  `blocked(no-sculk-jaw-on-remove)` / `blocked(no-sculk-jaw-
-  collision-shape)` (state-dependent shape values unmeasured;
-  the sculk template's cube shape rides).
+- NATIVE (slice 20): the block entity type + its `experience`
+  saved store (`declare_block_entity_type` +
+  `attach_block_entity_part`), the entity-inside bite (3 damage),
+  and the scheduled tick that clears `biting`.
+- BLOCKED per piece (pin symbols exist but the surface cannot
+  carry the exact upstream write):
+  `blocked(no-sculk-jaw-step-on)` (the `block_step_on` hook is
+  listen-only with no host, so upstream's step-on setBlock/hurt/
+  stealXP/scheduleTick has no write surface) /
+  `blocked(no-sculk-jaw-xp-steal)` (`entity_inside` runs on the
+  level random host, which exposes no player handle) /
+  `blocked(no-player-total-experience-setter)` (the XP host offers
+  level and progress setters, never totalExperience) /
+  `blocked(no-sculk-jaw-on-remove)` (`popExperience` has no
+  surface in the removal hooks).
 - Light: the jar level lives only in registration code, so the
   block carries the template's emission (0) with no `light`
   override guessed: `blocked(no-measured-light-level)`.
@@ -199,8 +205,17 @@ def expected_files():
     z = zipfile.ZipFile(JAR)
     lang_jar = json.loads(z.read("assets/deeperdarker/lang/en_us.json"))
 
+    # The jar constructor's default is {biting=false, can_bite=true}
+    # (SculkJawBlock.registerDefaultState), carried as default_state so a
+    # bare placement matches it; getCollisionShape is empty exactly while
+    # biting, carried as the per-state collision table.
     decl = {"template": TEMPLATE, "properties": {}, "item": True,
-            "state_properties": OWN_PROPS}
+            "state_properties": OWN_PROPS,
+            "default_state": {"biting": "false", "can_bite": "true"},
+            "collision_shapes": {
+                "properties": ["biting"],
+                "values": {"false": [[0, 0, 0, 1, 1, 1]], "true": []},
+            }}
     files[f"data/deeperdarker/horizon/block/{BLOCK}.json"] = dump(decl)
 
     raw = json.loads(z.read(f"data/deeperdarker/loot_table/blocks/{BLOCK}.json"))

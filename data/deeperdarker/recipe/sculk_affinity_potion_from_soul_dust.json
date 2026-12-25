@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:brewing",
+  "input": {
+    "item": "minecraft:potion",
+    "potion_contents": {
+      "potions": "minecraft:invisibility"
+    }
+  },
+  "reagent": {
+    "item": "deeperdarker:soul_dust"
+  },
+  "output": {
+    "id": "minecraft:potion",
+    "count": 1,
+    "components": {
+      "minecraft:potion_contents": {
+        "potion": "deeperdarker:sculk_affinity"
+      }
+    }
+  }
+}

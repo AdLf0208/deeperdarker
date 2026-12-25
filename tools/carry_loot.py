@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Carry the five ancient_temple chest loot tables from the jar into
-this port, transformed to the 26.3 loot shape.
+"""Carry the ancient_temple chest loot tables and the amber chest table from
+the jar into this port, transformed to the 26.3 loot shape, plus the
+ancient vase's own block loot table.
 
 Source: `data/deeperdarker/loot_table/chests/ancient_temple_*.json`
 in the 1.4.1 jar (the ids the temple templates' chest block
-entities name are `deeperdarker:chests/ancient_temple_*`).
+entities name are `deeperdarker:chests/ancient_temple_*`) and
+`data/deeperdarker/loot_table/blocks/ancient_vase.json`.
 
 Transform (1.21.1 -> 26.3, mirroring vanilla's own 26.3 tables):
 - entry `functions` list -> `modifier` (one object for a single
@@ -14,9 +16,16 @@ Transform (1.21.1 -> 26.3, mirroring vanilla's own 26.3 tables):
 - `bonus_rolls: 0.0` and `quality: 0` dropped (zero defaults);
 - integral floats become ints (rolls/counts/weights), fractional
   damage ranges stay floats;
+- pool/entry `conditions: [..]` -> the 26.3 singular `condition`
+  (the pin reads only `condition`; an array means all-of), and each
+  condition's 1.21.1 `condition: <id>` -> `type: <id>`;
 - the one blocked entry is omitted: the basement table's weight-1
   book with `enchant_randomly` options `deeperdarker:catalysis`
   (blocked(deeperdarker:catalysis) — its effect type is Java code).
+
+The ancient vase table keeps its jar silk-touch gate: the match_tool
+condition names `minecraft:silk_touch` in its enchantments predicate,
+which the pin's item predicate reads.
 
 Also writes echo_log's self-drop block loot table (26.3 singular
 `condition` shape). Everything else (pools, rolls, entries,
@@ -38,8 +47,38 @@ TABLES = [
     "ancient_temple_fountain",
     "ancient_temple_secret",
     "ancient_temple_storage",
+    "crystallized_amber",
 ]
+# Block tables carried from the jar's own file (not the simplified self-drop).
+BLOCK_TABLES = ["ancient_vase"]
 BLOCKED_ENTRY = ("ancient_temple_basement", "deeperdarker:catalysis")
+
+
+def transform_conditions(obj):
+    """1.21.1 plural `conditions` -> 26.3 singular `condition`.
+
+    The pin reads only `condition` (at pool and entry level) and treats an
+    array as all-of; each condition's 1.21.1 `condition: <id>` key is 26.3's
+    `type: <id>`. An inverted term is a condition object too.
+    """
+    out = dict(obj)
+    conditions = out.pop("conditions", None)
+    if conditions is not None:
+        conditions = [transform_condition(c) for c in conditions]
+        out["condition"] = conditions[0] if len(conditions) == 1 else conditions
+    return out
+
+
+def transform_condition(c):
+    out = {}
+    for k, v in c.items():
+        if k == "condition" and isinstance(v, str):
+            out["type"] = v
+        elif k == "term":
+            out["term"] = transform_condition(v)
+        else:
+            out[k] = v
+    return out
 
 
 def num(v):
@@ -88,7 +127,7 @@ def transform_entry(table, e):
             out[k] = num(v)
         else:
             out[k] = v
-    return out
+    return transform_conditions(out)
 
 
 def transform_pool(table, p):
@@ -106,7 +145,7 @@ def transform_pool(table, p):
             out[k] = clean_number_provider(v)
         else:
             out[k] = v
-    return out
+    return transform_conditions(out)
 
 
 def transform_table(name, data):
@@ -144,21 +183,30 @@ def expected_files():
     for t in TABLES:
         raw = z.read(f"data/deeperdarker/loot_table/chests/{t}.json")
         files[f"{t}.json"] = (dump(transform_table(t, json.loads(raw))), len(raw))
-    block_out = ROOT / "data" / "deeperdarker" / "loot_table" / "blocks" / "echo_log.json"
+    for b in BLOCK_TABLES:
+        raw = z.read(f"data/deeperdarker/loot_table/blocks/{b}.json")
+        files[f"__block_{b}__"] = (dump(transform_table(b, json.loads(raw))), len(raw))
     files["__echo_log_block__"] = (dump(echo_log_loot()), 0)
-    return files, block_out
+    return files
+
+
+def output_path(rel):
+    blocks = ROOT / "data" / "deeperdarker" / "loot_table" / "blocks"
+    if rel == "__echo_log_block__":
+        return blocks / "echo_log.json"
+    if rel.startswith("__block_") and rel.endswith("__"):
+        return blocks / f"{rel[len('__block_'):-len('__')]}.json"
+    return OUT / rel
 
 
 def main():
     check = "--check" in sys.argv
-    files, block_out = expected_files()
+    files = expected_files()
     bad = []
     jar_bytes = 0
     for rel, (data, raw_len) in sorted(files.items()):
-        if rel == "__echo_log_block__":
-            path = block_out
-        else:
-            path = OUT / rel
+        path = output_path(rel)
+        if not rel.startswith("__echo_log_block__"):
             jar_bytes += raw_len
         if check:
             if not path.exists() or path.read_bytes() != data:

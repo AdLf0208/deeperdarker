@@ -134,6 +134,13 @@ for block, (base, dark) in SCULK_COLOURS.items():
     put(f"models/item/{block}.json", dump({"parent": f"deeperdarker:block/{block}"}))
     put(f"items/{block}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{block}"}}))
 
+# crystallized_amber carries the jar's `fossilized` boolean (the block entity
+# only generates its fossil in that state); one model serves both values.
+put("blockstates/crystallized_amber.json", dump({"variants": {
+    "fossilized=false": {"model": "deeperdarker:block/crystallized_amber"},
+    "fossilized=true": {"model": "deeperdarker:block/crystallized_amber"},
+}}))
+
 for block in ("sculk_stone_tile_stairs", "smooth_sculk_stone_stairs"):
     base, dark = SCULK_COLOURS["sculk_stone_tiles" if "tile" in block else "smooth_sculk_stone"]
     put(f"textures/block/{block}.png", texture("plain", base, dark))
@@ -193,6 +200,7 @@ for block in ("sculk_vines", "sculk_vines_plant", "sculk_tendrils", "sculk_tendr
 # models; echo_log is the log block the storage table rolls (side/top
 # textures, cube_column models in the three axis orientations).
 LOOT_ITEM_COLOURS = {
+    "brittle_gloomsherd": ((150, 110, 130), (104, 70, 92)),
     "grime_ball": ((96, 104, 92), (60, 66, 56)),
     "grime_brick": ((110, 116, 100), (70, 76, 64)),
     "resonarium_upgrade_smithing_template": ((70, 150, 170), (40, 96, 110)),
@@ -200,8 +208,11 @@ LOOT_ITEM_COLOURS = {
     "sculk_transmitter": ((52, 140, 150), (32, 88, 96)),
     "soul_crystal": ((120, 170, 210), (74, 116, 152)),
     "soul_dust": ((168, 150, 120), (120, 104, 80)),
+    "temple_gloomsherd": ((170, 140, 90), (120, 96, 58)),
+    "ward_gloomsherd": ((110, 140, 110), (70, 98, 72)),
     "warden_carapace": ((44, 48, 58), (24, 26, 34)),
     "warden_upgrade_smithing_template": ((150, 70, 90), (96, 40, 58)),
+    "wayfinder_gloomsherd": ((90, 130, 160), (54, 88, 116)),
 }
 for item, (base, dark) in LOOT_ITEM_COLOURS.items():
     kind = "bricks" if item == "grime_brick" else "heart"
@@ -404,6 +415,30 @@ put("models/block/potted_blooming_stem.json", dump({
     "parent": "minecraft:block/flower_pot_cross",
     "textures": {"plant": "deeperdarker:block/blooming_stem"},
 }))
+
+# Slice 31: sign editor backgrounds. The wood type a sign declares names
+# these sprites (SignEditScreen/HangingSignEditScreen): gui/signs/<wood> for
+# a standing/wall sign, gui/hanging_signs/<wood> for a hanging one. The
+# vanilla sizes are 24x26 and 16x16. Deterministic placeholder art in the
+# planks colours, 0 jar-derived bytes.
+def gui_texture(width, height, base, dark):
+    rows = []
+    for y in range(height):
+        row = []
+        for x in range(width):
+            c = base if (x * 5 + y * 3) % 7 else dark
+            row.append((*c, 255))
+        rows.append(row)
+    return png(width, height, rows)
+
+
+SIGN_WOODS = {
+    "echo": ((110, 96, 86), (78, 66, 58)),
+    "bloom": ((182, 134, 138), (140, 96, 104)),
+}
+for wood, (base, dark) in SIGN_WOODS.items():
+    put(f"textures/gui/signs/{wood}.png", gui_texture(24, 26, base, dark))
+    put(f"textures/gui/hanging_signs/{wood}.png", gui_texture(16, 16, base, dark))
 put("blockstates/potted_blooming_stem.json", dump({"variants": {"": {"model": "deeperdarker:block/potted_blooming_stem"}}}))
 
 # Slice 6: the gloomslate dressed-stone family. Deterministic
@@ -949,6 +984,68 @@ put("models/item/gleam_gel.json", dump({
     "parent": "minecraft:item/generated",
     "textures": {"layer0": "deeperdarker:item/gleam_gel"},
 }))
+
+
+# Slice 22: the warden/resonarium gear family. Deterministic generated
+# placeholder art, 0 jar-derived bytes. Armor and tools get one item
+# texture/model each (tools use the handheld parent), and each armor
+# material gets one equipment asset with its humanoid and leggings layer
+# textures (the shape the pin's EquipmentAssetManager reads at
+# assets/<ns>/equipment/<id>.json -> textures/entity/equipment/<kind>/).
+GEAR_COLOURS = {}
+for _piece in ("helmet", "chestplate", "leggings", "boots", "sword", "axe", "pickaxe", "shovel", "hoe"):
+    GEAR_COLOURS[f"warden_{_piece}"] = ((44, 56, 72), (22, 30, 40))
+    GEAR_COLOURS[f"resonarium_{_piece}"] = ((62, 152, 172), (34, 92, 106))
+GEAR_COLOURS.update({
+    "reinforced_echo_shard": ((64, 150, 160), (36, 92, 100)),
+    "resonarium": ((70, 170, 190), (40, 104, 120)),
+    "resonarium_plate": ((86, 150, 170), (52, 96, 112)),
+    "soul_elytra": ((90, 110, 200), (52, 64, 140)),
+    "sonorous_staff": ((60, 140, 150), (34, 88, 96)),
+    "ancient_compass": ((150, 140, 90), (100, 92, 52)),
+})
+_GEAR_TOOLS = {f"{m}_{p}" for m in ("warden", "resonarium")
+               for p in ("sword", "axe", "pickaxe", "shovel", "hoe")}
+for _item, (_base, _dark) in GEAR_COLOURS.items():
+    put(f"textures/item/{_item}.png", texture("heart", _base, _dark))
+    put(f"items/{_item}.json", dump({"model": {"type": "minecraft:model", "model": f"deeperdarker:item/{_item}"}}))
+    put(f"models/item/{_item}.json", dump({
+        "parent": "minecraft:item/handheld" if _item in _GEAR_TOOLS else "minecraft:item/generated",
+        "textures": {"layer0": f"deeperdarker:item/{_item}"},
+    }))
+
+
+def armor_texture(base, dark):
+    """A 64x32 humanoid armor layer: flat generated colours, no jar sampling."""
+    rows = []
+    for y in range(32):
+        row = []
+        for x in range(64):
+            c = dark if (x // 2 + y // 2) % 4 == 0 else base
+            row.append((*c, 255))
+        rows.append(row)
+    return png(64, 32, rows)
+
+
+for _material, (_base, _dark) in (("warden", ((44, 56, 72), (22, 30, 40))),
+                                  ("resonarium", ((62, 152, 172), (34, 92, 106)))):
+    put(f"equipment/{_material}.json", dump({"layers": {
+        "humanoid": [{"texture": f"deeperdarker:{_material}"}],
+        "humanoid_leggings": [{"texture": f"deeperdarker:{_material}"}],
+    }}))
+    put(f"textures/entity/equipment/humanoid/{_material}.png", armor_texture(_base, _dark))
+    put(f"textures/entity/equipment/humanoid_leggings/{_material}.png", armor_texture(_base, _dark))
+
+
+# Slice 38: the sculk_affinity effect icon (18x18, generated, colour 0x00ffd0).
+_effect_rows = []
+for _y in range(18):
+    _row = []
+    for _x in range(18):
+        _c = (0, 255, 208) if (_x - 8) ** 2 + (_y - 8) ** 2 <= 64 else (0, 80, 66)
+        _row.append((*_c, 255))
+    _effect_rows.append(_row)
+put("textures/mob_effect/sculk_affinity.png", png(18, 18, _effect_rows))
 
 
 def main():

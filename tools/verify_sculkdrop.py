@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently re-measure the sculk_jaw declaration carry (slice 16).
+"""Independently re-measure the sculk_jaw declaration carry (slices 16, 20).
 
 Fails (exit 1) if any census item is missing or undeclared:
 - the jar blockstate keys on biting=false/true (cube_top models,
@@ -8,8 +8,11 @@ Fails (exit 1) if any census item is missing or undeclared:
 - the declaration rides `minecraft:sculk` with exactly its own
   `biting` + `can_bite` boolean state properties (no vanilla
   template carries either property, re-derived from the pin
-  facts), an item, no `sounds`, no light override (the recorded
-  `blocked(no-measured-light-level)` verdict);
+  facts), an item, the jar's default state {biting=false,
+  can_bite=true} (SculkJawBlock.registerDefaultState), the
+  per-`biting` collision table (getCollisionShape: empty while
+  biting, else the sculk cube), no `sounds`, no light override
+  (the recorded `blocked(no-measured-light-level)` verdict);
 - loot: single silk-gated self-drop pool, no else pool,
   transformed;
 - recipes: 0 jar recipes name sculk_jaw across every recipe
@@ -17,24 +20,23 @@ Fails (exit 1) if any census item is missing or undeclared:
 - tags: hoe gains sculk_jaw as its last member (jar-exact
   position: the jar hoe list's final value);
 - behaviour verdicts re-measured from the jar class table
-  (javap signature listing only, no bytecode bodies read):
-  DDBlocks registers SCULK_JAW as DeferredBlock<Block>;
-  SculkJawBlock extends BaseEntityBlock (BITING/CAN_BITE,
-  stepOn, scheduled tick, entityInside, getCollisionShape,
-  onRemove, newBlockEntity); SculkJawBlockEntity (experience,
-  stealXP, storedXP, load/saveAdditional); DDBlockEntities
-  holds the SCULK_JAW type (the standing per-piece blocks);
-- pin gate re-derived from surface.json at 11cd443: the BE/XP
-  surfaces DO exist by symbol (declare_block_entity_type,
-  block_entity/block_entity_tick hooks, tick_block,
-  block_step_on, entity_inside, PlayerRef XP handles) — the
-  pieces stay blocked on derivation (exact trigger/amount/
-  delay/shape semantics live in unread bytecode bodies), and
-  this verifier fails if any cited symbol disappears;
+  (javap signature listing; slice 20 read the v1.4.1 source
+  bodies for the derivation): DDBlocks registers SCULK_JAW as
+  DeferredBlock<Block>; SculkJawBlock extends BaseEntityBlock
+  (BITING/CAN_BITE, stepOn, scheduled tick, entityInside,
+  getCollisionShape, onRemove, newBlockEntity);
+  SculkJawBlockEntity (experience, stealXP, storedXP,
+  load/saveAdditional); DDBlockEntities holds the SCULK_JAW type;
+- pin gate re-derived from surface.json at the campaign pin: the
+  BE/XP surfaces DO exist by symbol (declare_block_entity_type,
+  block_entity/block_entity_tick hooks, tick_block, block_step_on,
+  entity_inside, PlayerRef XP handles) and this verifier fails if
+  any cited symbol disappears; the step-on/XP-steal pieces stay
+  blocked on the pin's write surface (recorded in notes.md);
 - worldgen: the ore configured/placed features naming the
   block are not carried (blocked(dimension-otherside-code-job));
 - remaining count: 149 jar blockstates, port declarations now
-  149/149, sculk_jaw declared (declaration piece carried).
+  149/149, sculk_jaw declared.
 """
 import json
 import subprocess
@@ -46,13 +48,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JAR = ROOT.parents[1] / "ports" / "_shared" / "licence-cache" / "deeperdarker-neoforge-1.21.1-1.4.1.jar"
 RES = Path("/home/adlf/Desktop/horizon/.local/horizon-client/26.3")
-SURFACE = ROOT.parents[1] / "ports" / "_shared" / "sdk" / "11cd443" / "surface.json"
+SURFACE = ROOT.parents[1] / "ports" / "_shared" / "sdk" / "c666da0" / "surface.json"
 
 BLOCK = "sculk_jaw"
 OWN = {"biting": {"type": "boolean"}, "can_bite": {"type": "boolean"}}
 
 # Pin symbols cited by the gate (surface.json strings). Present
-# at 11cd443; the verifier fails if the gate goes stale.
+# at the campaign pin; the verifier fails if the gate goes stale.
 SURFACE_SYMBOLS = [
     "declare_block_entity_type",
     "hook:block_entity",
@@ -105,16 +107,26 @@ def main():
         if (ROOT / rel).exists():
             errors.append(f"port wrongly carries {rel} (worldgen rides blocked(dimension-otherside-code-job))")
 
-    # Declaration: sculk template, own biting+can_bite booleans.
+    # Declaration: sculk template, own biting+can_bite booleans, the jar's
+    # default state and the per-biting collision table.
     decl = port_json(f"data/deeperdarker/horizon/block/{BLOCK}.json")
     if decl.get("template") != "minecraft:sculk":
         errors.append(f"{BLOCK}: template {decl.get('template')} != minecraft:sculk")
     if decl.get("item") is not True:
         errors.append(f"{BLOCK}: item {decl.get('item')} != True")
-    if set(decl.keys()) - {"template", "item", "wall_block", "properties", "state_properties"}:
+    if set(decl.keys()) - {"template", "item", "wall_block", "properties", "state_properties",
+                           "default_state", "collision_shapes"}:
         errors.append(f"{BLOCK}: declaration carries schema-unknown fields {sorted(decl)}")
     if decl.get("state_properties", {}) != OWN:
         errors.append(f"{BLOCK}: state_properties {decl.get('state_properties')} != {OWN}")
+    if decl.get("default_state") != {"biting": "false", "can_bite": "true"}:
+        errors.append(f"{BLOCK}: default_state {decl.get('default_state')} != the jar's "
+                      "{biting=false, can_bite=true} (registerDefaultState)")
+    collision = {"properties": ["biting"],
+                 "values": {"false": [[0, 0, 0, 1, 1, 1]], "true": []}}
+    if decl.get("collision_shapes") != collision:
+        errors.append(f"{BLOCK}: collision_shapes {decl.get('collision_shapes')} != "
+                      "the per-biting table (getCollisionShape)")
     if "sounds" in decl.get("properties", {}):
         errors.append(f"{BLOCK}: declaration emits a sounds field")
     if "light" in decl.get("properties", {}):
@@ -218,11 +230,12 @@ def main():
         for e in errors:
             print(f"  - {e}")
         return 1
-    print("verify_sculkdrop OK: sculk_jaw declared (sculk template; own biting+can_bite booleans), "
+    print("verify_sculkdrop OK: sculk_jaw declared (sculk template; own biting+can_bite booleans; "
+          "default_state {biting=false, can_bite=true}; per-biting collision table), "
           "jar ore feature state {biting=false, can_bite=true} re-derived, 0 jar recipes re-derived, "
           "silk-gated self-drop loot transformed, hoe gains sculk_jaw last, "
           "SculkJawBlock/SculkJawBlockEntity/DDBlockEntities signatures re-measured, "
-          "pin BE/XP/tick/step/entity surfaces cited present (pieces blocked on derivation), "
+          "pin BE/XP/tick/step/entity surfaces cited present, "
           "worldgen features not carried, declared 149/149")
     return 0
 

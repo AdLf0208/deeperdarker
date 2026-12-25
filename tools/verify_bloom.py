@@ -34,6 +34,16 @@ RECIPES = [
     "bloom_pressure_plate", "bloom_sign", "bloom_hanging_sign",
 ]
 PIPE_PROPS = {"down", "up", "north", "south", "east", "west"}
+# The jar's DDBlocks.BLOOM WoodType (v1.4.1 source) per sign form, and the
+# editor background sprites it names in this port's namespace.
+SIGN_WOOD = "deeperdarker:bloom"
+SIGN_BLOCKS = [
+    "bloom_sign", "bloom_wall_sign", "bloom_hanging_sign",
+    "bloom_wall_hanging_sign",
+]
+EDITOR_TEXTURES = [
+    ("signs", 24, 26), ("hanging_signs", 16, 16),
+]
 
 
 def main():
@@ -59,8 +69,14 @@ def main():
         if template not in defaults:
             errors.append(f"{block}: template {template} not a pin block")
             continue
-        if set(decl.keys()) - {"template", "item", "wall_block", "properties"}:
+        if set(decl.keys()) - {"template", "item", "wall_block", "properties", "wood_type"}:
             errors.append(f"{block}: declaration carries schema-unknown fields {sorted(decl)}")
+        if block in SIGN_BLOCKS and decl.get("wood_type") != SIGN_WOOD:
+            errors.append(
+                f"{block}: wood_type {decl.get('wood_type')!r} != {SIGN_WOOD!r}"
+            )
+        if block not in SIGN_BLOCKS and "wood_type" in decl:
+            errors.append(f"{block}: unexpected wood_type")
         props = decl.get("properties", {})
         if "sounds" in props:
             s = props["sounds"]
@@ -94,6 +110,16 @@ def main():
         for ing in ings:
             if not isinstance(ing, str):
                 errors.append(f"{recipe}: ingredient {ing!r} is not a plain string")
+
+    for folder, width, height in EDITOR_TEXTURES:
+        tex = ROOT / f"assets/deeperdarker/textures/gui/{folder}/bloom.png"
+        if not tex.exists():
+            errors.append(f"missing editor texture {tex.relative_to(ROOT)}")
+            continue
+        raw = tex.read_bytes()
+        w, h = int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+        if (w, h) != (width, height):
+            errors.append(f"{tex.name}: {w}x{h} != vanilla {width}x{height}")
 
     jar_tag = json.loads(z.read("data/deeperdarker/tags/block/bloom_stems.json"))["values"]
     for kind in ("block", "item"):

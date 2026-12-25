@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Diagnostic for slice-10 section 4j silent EXIT:1 (predecessor logs).
 # Echoes every ctl reply + rc; deliberately no set -e, no discarded stdout.
-GAME=/home/adlf/.cache/horizon-e2e/11cd443/deeperdarker/horizon-client
-CTL=/home/adlf/.cache/horizon-e2e/11cd443/deeperdarker/horizon-ctl
-RES=/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-06-11cd443/.local/horizon-client/26.3
+GAME=/home/adlf/.cache/horizon-e2e/c666da0/deeperdarker/horizon-client
+CTL=/home/adlf/.cache/horizon-e2e/c666da0/deeperdarker/horizon-ctl
+RES=/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-20-c666da0/.local/horizon-client/26.3
 SOCK=/tmp/opencode/deeperdarker-diag.sock
 SCRATCH=$(mktemp -d /tmp/opencode/deeperdarker-diag-home.XXXXXX)
 export HORIZON_HOME=$SCRATCH/game HORIZON_LAUNCHER_HOME=$SCRATCH/launcher
