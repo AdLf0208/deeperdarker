@@ -9,7 +9,7 @@
           "condition": {
             "type": "minecraft:survives_explosion"
           },
-          "name": "deeperdarker:sculk_tendrils_plant"
+          "name": "deeperdarker:sculk_tendrils"
         }
       ]
     }

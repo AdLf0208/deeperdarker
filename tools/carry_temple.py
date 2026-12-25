@@ -24,9 +24,11 @@ What this writes (all under the port root):
   otherwise the jar's;
 - content declarations (`data/deeperdarker/horizon/block/*.json`) for
   the 23 blocks the temple route references plus the sculk-stone chain
-  intermediates and `gleam_gel_block`, self-drop loot tables for them,
-  the four shaped recipes this slice proves in game, the `gleam_gel`
-  item declaration, and the lang names taken from the jar's en_us.
+  intermediates and `gleam_gel_block`, self-drop loot tables for them
+  (the `ancient_vase` one excepted: `tools/carry_loot.py` carries the
+  jar's own vase table), the four shaped recipes this slice proves in
+  game, the `gleam_gel` item declaration, and the lang names taken
+  from the jar's en_us.
 
 The jar stays evidence in `ports/_shared/licence-cache/`; nothing here
 copies textures or models (see `tools/gen_assets.py`, which generates
@@ -136,7 +138,26 @@ for name in (
     "gleam_gel_block", "crystallized_amber",
 ):
     BLOCKS[name] = ("minecraft:deepslate", dict(STONE_PROPS), True)
-BLOCKS["ancient_vase"] = ("minecraft:decorated_pot", {}, True)
+BLOCKS["ancient_vase"] = ("minecraft:mangrove_roots", {}, True)
+
+# AncientVaseBlock (v1.4.1) is a FallingBlock + SimpleWaterloggedBlock whose
+# shape is three joined boxes and whose properties copy DEEPSLATE with
+# strength(2, 6). No pin template is both falling and waterlogged without
+# scaffolding's distance rules, so the vase keeps the waterlogged interface
+# on a plain template; its own shape, hardness and tool gate are overridden
+# here (the falling half stays recorded in notes.md).
+VASE_SHAPE = [
+    [0.1875, 0.0, 0.1875, 0.8125, 0.0625, 0.8125],
+    [0.125, 0.0625, 0.125, 0.875, 0.8125, 0.875],
+    [0.25, 0.8125, 0.25, 0.75, 1.0, 0.75],
+]
+VASE_PROPS = {
+    "hardness": 2.0,
+    "explosion_resistance": 6.0,
+    "requires_tool": True,
+    "sounds": "minecraft:decorated_pot",
+    "occludes": False,
+}
 for name, tmpl in (
     ("sculk_stone_iron_ore", "minecraft:deepslate_iron_ore"),
     ("sculk_stone_copper_ore", "minecraft:deepslate_copper_ore"),
@@ -156,7 +177,7 @@ BLOCKS["sculk_tendrils"] = ("minecraft:weeping_vines", {}, True)
 BLOCKS["sculk_tendrils_plant"] = ("minecraft:weeping_vines_plant", {}, False)
 
 
-def self_drop(name):
+def self_drop(name, drop=None):
     return dump({
         "type": "minecraft:block",
         "pools": [{
@@ -164,7 +185,7 @@ def self_drop(name):
             "entries": [{
                 "type": "minecraft:item",
                 "condition": {"type": "minecraft:survives_explosion"},
-                "name": f"deeperdarker:{name}",
+                "name": f"deeperdarker:{drop or name}",
             }],
         }],
     })
@@ -183,12 +204,32 @@ def shaped(pattern, key, result, count):
 def carry_blocks(z):
     lang = json.loads(z.read("assets/deeperdarker/lang/en_us.json"))
     for name, (tmpl, props, item) in sorted(BLOCKS.items()):
-        put(f"data/deeperdarker/horizon/block/{name}.json", dump({
+        declaration = {
             "template": tmpl,
             "properties": props,
             "item": item,
-        }))
-        put(f"data/deeperdarker/loot_table/blocks/{name}.json", self_drop(name))
+        }
+        if name == "crystallized_amber":
+            # CrystallizedAmberBlock's own FOSSILIZED boolean: its block
+            # entity generates the fossil only in that state.
+            declaration["state_properties"] = {"fossilized": {"type": "boolean"}}
+        if name == "ancient_vase":
+            # AncientVaseBlock: DEEPSLATE properties with strength(2, 6), a
+            # three-box shape and no occlusion; the jar has no block entity
+            # for it (tools/carry_loot.py carries its real loot table).
+            declaration["properties"] = dict(VASE_PROPS)
+            declaration["shapes"] = {"default": VASE_SHAPE}
+            declaration["collision_shapes"] = {"default": VASE_SHAPE}
+        put(f"data/deeperdarker/horizon/block/{name}.json", dump(declaration))
+        if name != "ancient_vase":
+            # A growing plant's body half has no item of its own: the jar's own
+            # table for it drops the head item (as vanilla's weeping_vines_plant
+            # does), never the body block.
+            head = {
+                "sculk_vines_plant": "sculk_vines",
+                "sculk_tendrils_plant": "sculk_tendrils",
+            }.get(name)
+            put(f"data/deeperdarker/loot_table/blocks/{name}.json", self_drop(name, head))
     put("data/deeperdarker/horizon/item/gleam_gel.json", dump({
         "template": "minecraft:stick",
     }))

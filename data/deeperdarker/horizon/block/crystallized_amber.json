@@ -6,5 +6,10 @@
     "sounds": "minecraft:deepslate",
     "requires_tool": true
   },
-  "item": true
+  "item": true,
+  "state_properties": {
+    "fossilized": {
+      "type": "boolean"
+    }
+  }
 }

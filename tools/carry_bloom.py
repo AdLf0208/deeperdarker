@@ -64,6 +64,16 @@ BLOCKS = {
     "potted_blooming_stem": ("minecraft:potted_oak_sapling", False, None),
 }
 
+# The jar's `DDBlocks.BLOOM` WoodType per sign form (see carry_echo.py);
+# the editor background textures are gui/signs/bloom.png and
+# gui/hanging_signs/bloom.png in this port's namespace.
+SIGN_WOODS = {
+    "bloom_sign": "deeperdarker:bloom",
+    "bloom_wall_sign": "deeperdarker:bloom",
+    "bloom_hanging_sign": "deeperdarker:bloom",
+    "bloom_wall_hanging_sign": "deeperdarker:bloom",
+}
+
 RECIPES = [
     "bloom_planks", "bloom_stairs", "bloom_slab", "bloom_fence",
     "bloom_fence_gate", "bloom_door", "bloom_trapdoor", "bloom_button",
@@ -153,13 +163,26 @@ def validate_against_pin():
     for wall in ("bloom_wall_sign", "bloom_wall_hanging_sign"):
         if BLOCKS[wall][1]:
             raise SystemExit(f"{wall} must declare item=false")
+    # A wood type is only accepted on a vanilla sign template.
+    for block, wood in SIGN_WOODS.items():
+        template = BLOCKS[block][0]
+        if "sign" not in template or not template.startswith("minecraft:"):
+            raise SystemExit(f"wood_type {wood} on non-sign template {template}")
+        if wood.split(":")[0] != "deeperdarker":
+            raise SystemExit(f"wood_type {wood} not in this mod's namespace")
+
+
+# 26.3 renamed the vanilla chain item: the 1.21.1 jar names
+# minecraft:chain, the prepared 26.3 root ships minecraft:iron_chain
+# (data/minecraft/recipe/*_hanging_sign.json and the iron_chain model).
+VANILLA_ITEM_RENAMES = {"minecraft:chain": "minecraft:iron_chain"}
 
 
 def ingredient(v):
     if isinstance(v, str):
-        return v
+        return VANILLA_ITEM_RENAMES.get(v, v)
     if "item" in v:
-        return v["item"]
+        return VANILLA_ITEM_RENAMES.get(v["item"], v["item"])
     if "tag" in v:
         return "#" + v["tag"]
     raise SystemExit(f"unrecognised ingredient {v!r}")
@@ -206,6 +229,8 @@ def expected_files():
         decl = {"template": template, "properties": {}, "item": item}
         if wall:
             decl["wall_block"] = wall
+        if block in SIGN_WOODS:
+            decl["wood_type"] = SIGN_WOODS[block]
         files[f"data/deeperdarker/horizon/block/{block}.json"] = dump(decl)
 
     for recipe in RECIPES:

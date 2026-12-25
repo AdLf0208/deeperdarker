@@ -9,5 +9,27 @@
     "can_bite": {
       "type": "boolean"
     }
+  },
+  "default_state": {
+    "biting": "false",
+    "can_bite": "true"
+  },
+  "collision_shapes": {
+    "properties": [
+      "biting"
+    ],
+    "values": {
+      "false": [
+        [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "true": []
+    }
   }
 }

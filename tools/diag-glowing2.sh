@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Diag 2: berries=true property setblock + pick, growth differential.
-GAME=/home/adlf/.cache/horizon-e2e/11cd443/deeperdarker/horizon-client
-CTL=/home/adlf/.cache/horizon-e2e/11cd443/deeperdarker/horizon-ctl
-RES=/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-06-11cd443/.local/horizon-client/26.3
+GAME=/home/adlf/.cache/horizon-e2e/c666da0/deeperdarker/horizon-client
+CTL=/home/adlf/.cache/horizon-e2e/c666da0/deeperdarker/horizon-ctl
+RES=/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-20-c666da0/.local/horizon-client/26.3
 SOCK=/tmp/opencode/deeperdarker-diag2.sock
 SCRATCH=$(mktemp -d /tmp/opencode/deeperdarker-diag2-home.XXXXXX)
 export HORIZON_HOME=$SCRATCH/game HORIZON_LAUNCHER_HOME=$SCRATCH/launcher

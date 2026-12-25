@@ -579,6 +579,31 @@ pub const BLOOM_STEMS_TAG_IDS: &[&str] = &[
 pub const BLOOM_BOAT_ITEM_IDS: &[&str] =
     &["deeperdarker:bloom_boat", "deeperdarker:bloom_chest_boat"];
 
+/// Every carried sign form and the wood type its declaration names
+/// (the jar's `DDBlocks.ECHO` / `DDBlocks.BLOOM` `WoodType`s, v1.4.1
+/// source read this slice). The wood is in this port's namespace
+/// because the editor background textures (`gui/signs/<wood>.png`,
+/// `gui/hanging_signs/<wood>.png`) are generated here, where the jar
+/// shipped them under `minecraft`.
+pub const SIGN_WOOD_TYPES: &[(&str, &str)] = &[
+    ("deeperdarker:echo_sign", "deeperdarker:echo"),
+    ("deeperdarker:echo_wall_sign", "deeperdarker:echo"),
+    ("deeperdarker:echo_hanging_sign", "deeperdarker:echo"),
+    ("deeperdarker:echo_wall_hanging_sign", "deeperdarker:echo"),
+    ("deeperdarker:bloom_sign", "deeperdarker:bloom"),
+    ("deeperdarker:bloom_wall_sign", "deeperdarker:bloom"),
+    ("deeperdarker:bloom_hanging_sign", "deeperdarker:bloom"),
+    ("deeperdarker:bloom_wall_hanging_sign", "deeperdarker:bloom"),
+];
+
+/// The wood type a carried sign form edits with (`SignBlock.getWoodType`),
+/// or `None` for a block that is not a carried sign.
+pub fn sign_wood_type(block: &str) -> Option<&'static str> {
+    SIGN_WOOD_TYPES
+        .iter()
+        .find_map(|(id, wood)| (*id == block).then_some(*wood))
+}
+
 /// New blocks declared this slice (the gloomslate dressed-stone
 /// family): 26 blockstates measured from the jar — the
 /// gloomslate/cobbled/polished/brick variant forms plus the
@@ -1180,22 +1205,98 @@ pub const SCULKJAW_RECIPE_IDS: &[&str] = &[];
 /// block's light level lives only in registration code (no jar
 /// data file carries it; bytecode bodies are not read), so it
 /// carries the template's emission (0), the slice-10..15
-/// precedent; and the `BaseEntityBlock` core (BE type + XP
-/// store/persistence) with its scheduled tick, step-on,
-/// entity-inside, XP-steal, on-remove and state-dependent
-/// collision-shape pieces (signature presence only) stay
-/// blocked per piece while the declaration state forms
-/// themselves are carried as data.
+/// precedent; and the pieces the pin's write surface cannot
+/// carry stay blocked: the step-on hook is listen-only with no
+/// host (`blocked(no-sculk-jaw-step-on)`), the XP steal needs a
+/// player handle the entity-inside host does not expose and a
+/// total-experience setter the XP host does not offer
+/// (`blocked(no-sculk-jaw-xp-steal)`,
+/// `blocked(no-player-total-experience-setter)`), and the
+/// on-remove XP pop has no surface
+/// (`blocked(no-sculk-jaw-on-remove)`). The BE type + XP store,
+/// the entity-inside bite damage and the scheduled-tick re-arm are
+/// implemented (slices 20's native part).
 pub const SCULKJAW_BLOCKED_BEHAVIOURS: &[&str] = &[
     "blocked(no-measured-light-level)",
-    "blocked(no-sculk-jaw-block-entity)",
-    "blocked(no-sculk-jaw-tick)",
     "blocked(no-sculk-jaw-step-on)",
-    "blocked(no-sculk-jaw-entity-inside)",
     "blocked(no-sculk-jaw-xp-steal)",
+    "blocked(no-player-total-experience-setter)",
     "blocked(no-sculk-jaw-on-remove)",
-    "blocked(no-sculk-jaw-collision-shape)",
 ];
+
+/// The sculk jaw's bite damage, derived from the v1.4.1 source (slice 20):
+/// `SculkJawBlock.stepOn` and `entityInside` both hurt a living entity for 3
+/// with the mod's `bite` damage type.
+pub const SCULKJAW_BITE_DAMAGE: f32 = 3.0;
+
+/// The XP one bite steals: both call sites pass 4 to
+/// `SculkJawBlockEntity.stealXP(player, 4)` (slice 20 derivation).
+pub const SCULKJAW_BITE_XP: i32 = 4;
+
+/// The scheduled-tick delay a bite sets: `level.scheduleTick(pos, this, 35)`;
+/// the tick clears `biting` (slice 20 derivation).
+pub const SCULKJAW_BITE_TICKS: i32 = 35;
+
+/// What `SculkJawBlockEntity.stealXP` takes from a player and keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct XpTake {
+    /// Points taken from the player.
+    pub taken: i32,
+    /// The block entity's stored XP after the take.
+    pub stored_after: i32,
+}
+
+/// `SculkJawBlockEntity.stealXP(player, 4)`: a player at level 0 with fewer
+/// than 4 total points loses all they have, otherwise exactly 4 points. The
+/// caller zeroes the total in the first case and gives -4 points in the
+/// second (slice 20 derivation).
+#[must_use]
+pub fn steal_xp(stored: i32, level: i32, total: i32) -> XpTake {
+    let taken = if level == 0 && total < SCULKJAW_BITE_XP {
+        total.max(0)
+    } else {
+        SCULKJAW_BITE_XP
+    };
+    XpTake {
+        taken,
+        stored_after: stored.saturating_add(taken),
+    }
+}
+
+/// Whether a contact bites, from `SculkJawBlock.stepOn`'s guards: a creative
+/// or crouching player and a monster in the `deeperdarker:sculk` tag are
+/// skipped; the jaw must have `can_bite` and the entity must be living.
+#[must_use]
+pub fn step_bites(
+    can_bite: bool,
+    living: bool,
+    player: bool,
+    creative: bool,
+    crouching: bool,
+    sculk_monster: bool,
+) -> bool {
+    if player && (creative || crouching) {
+        return false;
+    }
+    if sculk_monster {
+        return false;
+    }
+    can_bite && living
+}
+
+/// `SculkJawBlock.entityInside` has no `can_bite`/`biting` guard: any living
+/// entity inside is hurt.
+#[must_use]
+pub fn inside_hurts(living: bool) -> bool {
+    living
+}
+
+/// The scheduled tick's action: a biting jaw clears `biting`; a non-biting
+/// one has nothing to do.
+#[must_use]
+pub fn clears_biting_on_tick(biting: bool) -> Option<bool> {
+    biting.then_some(false)
+}
 
 /// The block an axe strips `id` into, if `id` is a strippable echo
 /// wood/stem block (the jar's vanilla axe pairing). The pin has no
@@ -1224,6 +1325,896 @@ pub fn rules_for_block(id: &str) -> Vec<&'static DegradationRule> {
         .iter()
         .filter(|r| r.input_block == id)
         .collect()
+}
+
+/// One smithing-table transformation of the warden/resonarium gear family:
+/// template + base + addition -> result, exactly the jar's
+/// `minecraft:smithing_transform` recipes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GearSmithing {
+    /// The smithing template the recipe requires.
+    pub template: &'static str,
+    /// The item in the base slot.
+    pub base: &'static str,
+    /// The item in the addition slot.
+    pub addition: &'static str,
+    /// The item the result slot shows.
+    pub result: &'static str,
+}
+
+/// Every smithing transformation the family ships (the jar's 18 smithing
+/// recipes: 9 warden gear from netherite, 9 resonarium gear from diamond).
+pub const GEAR_SMITHING: &[GearSmithing] = &[
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_helmet",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_helmet",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_chestplate",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_chestplate",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_leggings",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_leggings",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_boots",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_boots",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_sword",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_sword",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_axe",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_axe",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_pickaxe",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_pickaxe",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_shovel",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_shovel",
+    },
+    GearSmithing {
+        template: "deeperdarker:warden_upgrade_smithing_template",
+        base: "minecraft:netherite_hoe",
+        addition: "deeperdarker:reinforced_echo_shard",
+        result: "deeperdarker:warden_hoe",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_helmet",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_helmet",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_chestplate",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_chestplate",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_leggings",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_leggings",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_boots",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_boots",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_sword",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_sword",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_axe",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_axe",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_pickaxe",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_pickaxe",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_shovel",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_shovel",
+    },
+    GearSmithing {
+        template: "deeperdarker:resonarium_upgrade_smithing_template",
+        base: "minecraft:diamond_hoe",
+        addition: "deeperdarker:resonarium_plate",
+        result: "deeperdarker:resonarium_hoe",
+    },
+];
+
+/// Each carried armor piece's contribution: (id, armor points, toughness).
+/// Upstream `DDArmorMaterials`: warden 4/9/7/4 defense, toughness 4;
+/// resonarium 3/8/6/3, toughness 2.
+pub const GEAR_ARMOR: &[(&str, u32, f64)] = &[
+    ("deeperdarker:warden_helmet", 4, 4.0),
+    ("deeperdarker:warden_chestplate", 9, 4.0),
+    ("deeperdarker:warden_leggings", 7, 4.0),
+    ("deeperdarker:warden_boots", 4, 4.0),
+    ("deeperdarker:resonarium_helmet", 3, 2.0),
+    ("deeperdarker:resonarium_chestplate", 8, 2.0),
+    ("deeperdarker:resonarium_leggings", 6, 2.0),
+    ("deeperdarker:resonarium_boots", 3, 2.0),
+];
+
+/// The result a smithing table shows for exactly this template/base/addition,
+/// or `None` when no carried recipe matches the triple.
+#[must_use]
+pub fn smithing_result(template: &str, base: &str, addition: &str) -> Option<&'static str> {
+    GEAR_SMITHING
+        .iter()
+        .find(|gear| gear.template == template && gear.base == base && gear.addition == addition)
+        .map(|gear| gear.result)
+}
+
+/// The armor points a carried gear piece contributes.
+#[must_use]
+pub fn armor_points(id: &str) -> Option<u32> {
+    GEAR_ARMOR
+        .iter()
+        .find(|(piece, _, _)| *piece == id)
+        .map(|(_, points, _)| *points)
+}
+
+/// The armor toughness a carried armor piece contributes.
+#[must_use]
+pub fn armor_toughness(id: &str) -> Option<f64> {
+    GEAR_ARMOR
+        .iter()
+        .find(|(piece, _, _)| *piece == id)
+        .map(|(_, _, toughness)| *toughness)
+}
+
+// ---------------------------------------------------------------------------
+// Warden helmet and resonarium armor (upstream `WardenArmorItem.inventoryTick`
+// and `ResonariumArmorItem`, v1.4.1)
+// ---------------------------------------------------------------------------
+
+/// The head armour slot, as `inventory_tick` numbers carried stacks
+/// (`Inventory` saves feet as 100 and head as 103).
+pub const HEAD_ARMOR_SLOT: i32 = 103;
+
+/// The effects `WardenArmorItem.inventoryTick` clears from the helmet
+/// wearer (upstream removes blindness and darkness).
+pub const WARDEN_HELMET_CLEARED_EFFECTS: &[&str] = &["minecraft:blindness", "minecraft:darkness"];
+
+/// Whether `effect` is one the warden helmet clears.
+#[must_use]
+pub fn warden_helmet_clears_effect(effect: &str) -> bool {
+    WARDEN_HELMET_CLEARED_EFFECTS.contains(&effect)
+}
+
+/// Whether a carried stack in `slot` is worn as the helmet.
+#[must_use]
+pub fn warden_helmet_covers_slot(slot: i32) -> bool {
+    slot == HEAD_ARMOR_SLOT
+}
+
+/// The enchantments `#deeperdarker:resonarium_excludes` refuses on
+/// resonarium armor (the jar's enchantment tag, measured).
+pub const RESONARIUM_EXCLUDES: &[&str] = &[
+    "minecraft:protection",
+    "minecraft:blast_protection",
+    "minecraft:fire_protection",
+    "minecraft:projectile_protection",
+    "minecraft:mending",
+];
+
+/// The four resonarium armor pieces upstream builds as
+/// `ResonariumArmorItem`.
+pub const RESONARIUM_ARMOR: &[&str] = &[
+    "deeperdarker:resonarium_helmet",
+    "deeperdarker:resonarium_chestplate",
+    "deeperdarker:resonarium_leggings",
+    "deeperdarker:resonarium_boots",
+];
+
+/// Whether `id` is one of the four resonarium armor pieces.
+#[must_use]
+pub fn is_resonarium_armor(id: &str) -> bool {
+    RESONARIUM_ARMOR.contains(&id)
+}
+
+/// Whether resonarium armor refuses `enchantment`
+/// (`ResonariumArmorItem.supportsEnchantment`).
+#[must_use]
+pub fn resonarium_refuses(item: &str, enchantment: &str) -> bool {
+    is_resonarium_armor(item) && RESONARIUM_EXCLUDES.contains(&enchantment)
+}
+
+/// The `supports_enchantment` answer for one item/enchantment pair
+/// (`ResonariumArmorItem.supportsEnchantment`): resonarium armor refuses the
+/// jar's exclusion tag (`Some(false)`), and every other pair falls through to
+/// the next part and vanilla's supported-items list (`None`), so a
+/// non-excluded enchantment is still limited by what vanilla allows on the
+/// item instead of being admitted wholesale.
+#[must_use]
+pub fn resonarium_enchant_support(item: &str, enchantment: &str) -> Option<bool> {
+    resonarium_refuses(item, enchantment).then_some(false)
+}
+
+/// The durability damage an armor piece takes from one hit after this port's
+/// rules. Upstream `DeeperDarkerEvents.armorHurtEvent` (v1.4.1) zeroes every
+/// resonarium piece's `ArmorHurt.newDamage`; every other piece keeps vanilla's
+/// computed damage. The game applies Unbreaking after this value and takes no
+/// damage below 1.
+#[must_use]
+pub fn armor_hurt_new_damage(id: &str, damage: f32) -> f32 {
+    if is_resonarium_armor(id) {
+        return 0.0;
+    }
+    damage
+}
+
+/// How many of `worn` are resonarium armor pieces (membership in the jar's
+/// `#deeperdarker:resonarium_armor` tag, whose four values are
+/// [`RESONARIUM_ARMOR`]).
+#[must_use]
+pub fn resonarium_pieces(worn: &[&str]) -> usize {
+    worn.iter().filter(|id| is_resonarium_armor(id)).count()
+}
+
+/// The hit's damage after the resonarium armor rule. Upstream
+/// `DeeperDarkerEvents.livingDamageEvent` (v1.4.1) works on a hit that does not
+/// bypass armor: it takes one quarter of the hit's post-armor damage and
+/// subtracts it once per worn resonarium piece, so a full set takes none. Only
+/// four armor slots exist, so the count saturates.
+#[must_use]
+pub fn resonarium_reduced_damage(incoming: f32, pieces: usize) -> f32 {
+    let reduction = incoming / 4.0;
+    let mut damage = incoming;
+    for _ in 0..pieces.min(RESONARIUM_ARMOR.len()) {
+        damage -= reduction;
+    }
+    damage
+}
+
+// ---------------------------------------------------------------------------
+// Sonorous staff sonic boom (upstream `SonorousStaffItem.releaseUsing`, v1.4.1)
+// ---------------------------------------------------------------------------
+
+/// The staff's use duration in ticks: upstream `getUseDuration` answers 72000,
+/// so a use runs until it is let go.
+pub const SONOROUS_USE_DURATION: i32 = 72000;
+
+/// The use cooldown upstream applies after a boom
+/// (`player.getCooldowns().addCooldown(this, 20)`).
+pub const SONOROUS_COOLDOWN_TICKS: i32 = 20;
+
+/// The `deeperdarker:volume` enchantment id (the jar's `DDEnchantments.VOLUME`):
+/// each level raises the boom's base damage by a quarter.
+pub const SONOROUS_VOLUME_ID: &str = "deeperdarker:volume";
+
+/// The `deeperdarker:reverberation` enchantment id (the jar's
+/// `DDEnchantments.REVERBERATION`): each level extends the boom's range.
+pub const SONOROUS_REVERBERATION_ID: &str = "deeperdarker:reverberation";
+
+/// The staff's effective (volume, reverberation) levels from an enchantment
+/// list, as upstream reads them with
+/// `stack.getEnchantmentLevel(lookup.getOrThrow(DDEnchantments.…))`.
+#[must_use]
+pub fn sonorous_levels(entries: &[(String, u32)]) -> (i32, i32) {
+    let level = |wanted: &str| {
+        entries
+            .iter()
+            .rev()
+            .find(|(id, _)| id.as_str() == wanted)
+            .map_or(0, |(_, level)| *level as i32)
+    };
+    (level(SONOROUS_VOLUME_ID), level(SONOROUS_REVERBERATION_ID))
+}
+
+/// Upstream `SonorousStaffItem.dropOffFactor`.
+pub const SONOROUS_DROP_OFF: f64 = 1.0 / 3.0;
+
+/// The longest a boom reaches (`Math.min(80, …)`).
+pub const SONOROUS_MAX_RANGE: i32 = 80;
+
+/// The damage type the boom hurts with
+/// (`level.damageSources().sonicBoom(player)`).
+pub const SONOROUS_DAMAGE_TYPE: &str = "minecraft:sonic_boom";
+
+/// Ticks a use lasted, from its duration and the time left the release hook
+/// carries (`getUseDuration(stack, player) - timeCharged` upstream).
+#[must_use]
+pub fn sonorous_time_used(use_duration: i32, time_left: i32) -> i32 {
+    use_duration.saturating_sub(time_left).max(0)
+}
+
+/// The boom's base damage: upstream
+/// `round(50 * (volume / 4.0 + 1) / (1 + 16 / exp(0.06 * timeUsed)))`.
+#[must_use]
+pub fn sonorous_damage(volume: i32, time_used: i32) -> i32 {
+    let volume = f64::from(volume);
+    let time_used = f64::from(time_used);
+    ((50.0 * (volume / 4.0 + 1.0)) / (1.0 + 16.0 / (0.06 * time_used).exp())).round() as i32
+}
+
+/// The boom's range in blocks: upstream
+/// `min(80, round(4.5 * (2 * reverberation / 3.0 + 1) * ln(timeUsed + 1)))`.
+#[must_use]
+pub fn sonorous_range(reverberation: i32, time_used: i32) -> i32 {
+    let reverberation = f64::from(reverberation);
+    let range = 4.5 * (2.0 * reverberation / 3.0 + 1.0) * (f64::from(time_used) + 1.0).ln();
+    (range.round() as i32).min(SONOROUS_MAX_RANGE)
+}
+
+/// One entity's damage at scan cell `i` of `range`: upstream
+/// `round(damage * (1 - dropOffFactor * (i / range)^2))`.
+#[must_use]
+pub fn sonorous_cell_damage(damage: i32, i: i32, range: i32) -> i32 {
+    if range <= 0 {
+        return 0;
+    }
+    let falloff = SONOROUS_DROP_OFF * (f64::from(i) / f64::from(range)).powi(2);
+    (f64::from(damage) * (1.0 - falloff)).round() as i32
+}
+
+/// Vanilla's `Vec3.directionFromRotation`: the unit look vector of a rotation
+/// in degrees. Yaw 0 faces +Z (south), -90 +X (east); positive pitch looks down.
+#[must_use]
+pub fn look_vector(yaw_degrees: f32, pitch_degrees: f32) -> [f64; 3] {
+    let yaw = f64::from(yaw_degrees).to_radians();
+    let pitch = f64::from(pitch_degrees).to_radians();
+    [
+        -yaw.sin() * pitch.cos(),
+        -pitch.sin(),
+        yaw.cos() * pitch.cos(),
+    ]
+}
+
+/// The block a scan point falls in. Upstream casts the point to `int`, which
+/// truncates toward zero; the port floors, so a point at -0.5 is in block -1
+/// (upstream defect fixed, see `notes.md`).
+#[must_use]
+pub fn sonorous_scan_cell(eye: [f64; 3], facing: [f64; 3], i: i32) -> [i32; 3] {
+    let step = f64::from(i);
+    [
+        (eye[0] + facing[0] * step).floor() as i32,
+        (eye[1] + facing[1] * step).floor() as i32,
+        (eye[2] + facing[2] * step).floor() as i32,
+    ]
+}
+
+/// The 0.4-inflated box around a scanned cell (`new AABB(pos).inflate(0.4)`).
+#[must_use]
+pub fn sonorous_cell_box(cell: [i32; 3]) -> [[f64; 3]; 2] {
+    let mut min = [0.0; 3];
+    let mut max = [0.0; 3];
+    for (axis, at) in cell.iter().enumerate() {
+        min[axis] = f64::from(*at) - 0.4;
+        max[axis] = f64::from(*at) + 1.4;
+    }
+    [min, max]
+}
+
+/// The velocity a hit adds: `facing * (1 - knockback_resistance)` on every
+/// axis, as upstream pushes it.
+#[must_use]
+pub fn sonorous_knockback(facing: [f64; 3], knockback_resistance: f64) -> [f64; 3] {
+    let factor = 1.0 - knockback_resistance;
+    [facing[0] * factor, facing[1] * factor, facing[2] * factor]
+}
+
+/// Whether a block id is one of vanilla's air blocks (`BlockState.isAir`).
+#[must_use]
+pub fn is_air_block(id: &str) -> bool {
+    matches!(
+        id,
+        "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Soul elytra boost (upstream `SoulElytraItem` / `SoulElytraBoostPacket`, v1.4.1)
+// ---------------------------------------------------------------------------
+
+/// The soul elytra item id.
+pub const SOUL_ELYTRA: &str = "deeperdarker:soul_elytra";
+
+/// The boost cooldown in ticks: upstream `soulElytraCooldown`, default 600
+/// (range -1..12000; -1 disables the boost and is not carried).
+pub const SOUL_ELYTRA_COOLDOWN_TICKS: i32 = 600;
+
+/// The boost key mapping's local id and default input. Upstream's
+/// `key.deeperdarker.boost` defaults to GLFW key B, which Horizon binds to
+/// its emote wheel, so the port defaults to U instead (rebindable).
+pub const SOUL_ELYTRA_KEY: &str = "soul_elytra_boost";
+
+/// The boost key's default input.
+pub const SOUL_ELYTRA_KEY_DEFAULT: &str = "key.keyboard.u";
+
+/// The payload channel the boost key's client half asks the server on.
+pub const SOUL_ELYTRA_PAYLOAD: &str = "deeperdarker:soul_elytra_boost";
+
+/// One tick of the firework boost a rocket gives a gliding player, per axis,
+/// as the pin's own `FireworkRocketEntity` tick computes it
+/// (`follow_own_player`): `v + look*0.1 + (look*1.5 - v)*0.5`.
+#[must_use]
+pub fn rocket_boost(velocity: [f64; 3], look: [f64; 3]) -> [f64; 3] {
+    let mut boosted = [0.0; 3];
+    for ((out, &v), &l) in boosted.iter_mut().zip(&velocity).zip(&look) {
+        *out = v + l * 0.1 + (l * 1.5 - v) * 0.5;
+    }
+    boosted
+}
+
+/// The horizontal speed of a velocity, in blocks a tick.
+#[must_use]
+pub fn horizontal_speed(velocity: [f64; 3]) -> f64 {
+    (velocity[0] * velocity[0] + velocity[2] * velocity[2]).sqrt()
+}
+
+/// Whether a boost press acts: the player glides, wears the soul elytra and
+/// is not on its cooldown (`SoulElytraBoostPacket.handle`'s three checks).
+#[must_use]
+pub fn soul_elytra_boosts(gliding: bool, worn: &str, on_cooldown: bool) -> bool {
+    gliding && worn == SOUL_ELYTRA && !on_cooldown
+}
+
+// ---------------------------------------------------------------------------
+// Crystallized amber (upstream `CrystallizedAmberBlock` /
+// `CrystallizedAmberBlockEntity.generateFossil`, v1.4.1)
+// ---------------------------------------------------------------------------
+
+/// The amber chest loot table the block entity rolls when no leech is inside
+/// (upstream `DDChestLoot.CRYSTALLIZED_AMBER`, registered as
+/// `chests/crystallized_amber`).
+pub const AMBER_LOOT_TABLE: &str = "deeperdarker:chests/crystallized_amber";
+
+/// Upstream's leech chance: `random.nextFloat() < 0.2f` marks the block
+/// fossilized (a leech inside, no loot).
+pub const AMBER_LEECH_CHANCE: f32 = 0.2;
+
+/// Java `BlockPos.asLong()`: x in the top 26 bits, z in the next 26 and y in
+/// the low 12, each masked exactly as the Java casts do.
+#[must_use]
+pub fn block_pos_as_long(pos: [i32; 3]) -> i64 {
+    let [x, y, z] = pos;
+    ((i64::from(x) & 0x3ff_ffff) << 38)
+        | ((i64::from(z) & 0x3ff_ffff) << 12)
+        | (i64::from(y) & 0xfff)
+}
+
+/// Java `RandomSupport.mixStafford13`, the seeding step.
+fn mix_stafford13(mut value: u64) -> u64 {
+    value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    value ^ (value >> 31)
+}
+
+/// Java's `XoroshiroRandomSource` generator (`Xoroshiro128PlusPlus`), seeded
+/// as `RandomSupport.upgradeSeedTo128bit` seeds it. The pin's own
+/// `horizon_core::random::XoroshiroRandom` is the same generator; a port
+/// cannot depend on that crate, so the rule is re-implemented here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct XoroshiroRandom {
+    lo: u64,
+    hi: u64,
+}
+
+impl XoroshiroRandom {
+    /// `new XoroshiroRandomSource(seed)`.
+    #[must_use]
+    pub fn new(seed: i64) -> Self {
+        let lo = (seed as u64) ^ 0x6a09_e667_f3bc_c909;
+        Self {
+            lo: mix_stafford13(lo),
+            hi: mix_stafford13(lo.wrapping_add(0x9e37_79b9_7f4a_7c15)),
+        }
+    }
+
+    /// `Xoroshiro128PlusPlus.nextLong`.
+    pub fn next_long(&mut self) -> i64 {
+        let lo = self.lo;
+        let hi = self.hi ^ lo;
+        let result = lo.wrapping_add(self.hi).rotate_left(17).wrapping_add(lo);
+        self.lo = lo.rotate_left(49) ^ hi ^ (hi << 21);
+        self.hi = hi.rotate_left(28);
+        result as i64
+    }
+
+    /// `RandomSource.nextFloat`: the high 24 bits of one draw over 2^24.
+    pub fn next_float(&mut self) -> f32 {
+        ((self.next_long() as u64) >> 40) as f32 * (1.0 / 16_777_216.0)
+    }
+}
+
+/// The first `nextFloat` of upstream's `new XoroshiroRandomSource(pos.asLong())`.
+#[must_use]
+pub fn amber_first_float(pos: [i32; 3]) -> f32 {
+    XoroshiroRandom::new(block_pos_as_long(pos)).next_float()
+}
+
+/// Whether the amber at `pos` hides a sculk leech: upstream `generateFossil`'s
+/// first draw is below 0.2 (and then no loot is rolled).
+#[must_use]
+pub fn amber_is_leech(pos: [i32; 3]) -> bool {
+    amber_first_float(pos) < AMBER_LEECH_CHANCE
+}
+
+/// The vanilla silk-touch enchantment id (`Enchantments.SILK_TOUCH`).
+pub const SILK_TOUCH_ID: &str = "minecraft:silk_touch";
+
+/// Whether a stack's `(id, level)` enchantment list carries silk touch: the
+/// id present with a positive level (an absent id or a zero level does not).
+#[must_use]
+pub fn has_silk_touch(entries: &[(String, u32)]) -> bool {
+    entries
+        .iter()
+        .any(|(id, level)| id == SILK_TOUCH_ID && *level > 0)
+}
+
+/// What a player's break of a crystallized amber does (upstream
+/// `DeeperDarkerEvents.breakEvent`, v1.4.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AmberBreak {
+    /// Not fossilized: the block's own (silk-gated) loot table runs.
+    Block,
+    /// Fossilized without silk touch: the leech spawns (blocked at the pin)
+    /// or the stored item pops.
+    Stored,
+    /// Fossilized with silk touch: the amber item drops carrying the saved
+    /// `item`/`leech` block entity data.
+    SilkData,
+}
+
+/// Upstream's branch: `!silktouch && fossilized` pops the stored item; a
+/// `silktouch && fossilized` break drops the amber item with its data.
+#[must_use]
+pub fn amber_break_action(fossilized: bool, silk_touch: bool) -> AmberBreak {
+    match (fossilized, silk_touch) {
+        (true, true) => AmberBreak::SilkData,
+        (true, false) => AmberBreak::Stored,
+        (false, _) => AmberBreak::Block,
+    }
+}
+
+/// The vanilla component a placed amber stack carries its saved block-entity
+/// data under (`DataComponents.BLOCK_ENTITY_DATA`); the silk-touch break
+/// writes it into the dropped amber item.
+pub const BLOCK_ENTITY_DATA_ID: &str = "minecraft:block_entity_data";
+
+/// Upstream `CrystallizedAmberBlock.getStateForPlacement`: the placed amber is
+/// fossilized exactly when its item carries block-entity data, so a
+/// placed-back silk-touch drop keeps the state its data came from.
+#[must_use]
+pub fn amber_placed_fossilized(component_ids: &[String]) -> bool {
+    component_ids.iter().any(|id| id == BLOCK_ENTITY_DATA_ID)
+}
+
+// ---------------------------------------------------------------------------
+// Gloomslate pot (upstream `GloomslatePotBlock` /
+// `GloomslatePotBlockEntity`, v1.4.1)
+// ---------------------------------------------------------------------------
+
+/// One stack as the pot's insert rule compares it: the item id, a key for the
+/// component patch (only ever compared for equality) and the count.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PotStack {
+    /// The item id (`minecraft:diamond`).
+    pub id: String,
+    /// A key for the component patch; two stacks with equal keys hold equal
+    /// patches.
+    pub components: String,
+    /// How many items the stack holds.
+    pub count: u32,
+}
+
+impl PotStack {
+    /// Whether another stack is the same item with the same component patch
+    /// (`ItemStack.isSameItemSameComponents`).
+    #[must_use]
+    pub fn same_as(&self, other: &Self) -> bool {
+        self.id == other.id && self.components == other.components
+    }
+}
+
+/// Upstream `GloomslatePotBlock.useItemOn`'s accept condition: an empty pot
+/// takes any stack; a filled one takes the same stack only while its count is
+/// below the stack's max size.
+#[must_use]
+pub fn pot_accepts(stored: Option<&PotStack>, offered: &PotStack, max: u32) -> bool {
+    stored.is_none_or(|stored| stored.same_as(offered) && stored.count < max)
+}
+
+/// The stored stack after one accepted insert: upstream grows the stored
+/// stack, or stores the first item.
+#[must_use]
+pub fn pot_after_insert(stored: Option<&PotStack>, offered: &PotStack) -> PotStack {
+    match stored {
+        Some(stored) => {
+            let mut next = PotStack::clone(stored);
+            next.count = next.count.saturating_add(1);
+            next
+        }
+        None => {
+            let mut next = PotStack::clone(offered);
+            next.count = 1;
+            next
+        }
+    }
+}
+
+/// Whether an insert takes one item from the player's hand:
+/// `consumeAndReturn(1, player)` does not shrink a creative stack.
+#[must_use]
+pub fn pot_consumes_from_hand(creative: bool) -> bool {
+    !creative
+}
+
+// ---------------------------------------------------------------------------
+// Ancient vase (upstream `AncientVaseBlock`, v1.4.1)
+// ---------------------------------------------------------------------------
+
+/// Upstream `AncientVaseBlock.getExpDrop` draws `nextInt(0, 4)`: the vase gives
+/// 0 to 3 experience, whatever the tool.
+pub const VASE_EXPERIENCE_BOUND: i32 = 4;
+
+/// The vase's experience drop at `pos`.
+///
+/// Upstream draws from the level's random stream; the pin's `exp_drop` Part
+/// carries the answer but lends no random source, so the draw is seeded from
+/// the block position with the same Xoroshiro generator slice 28 anchored
+/// against the jar. The 0-3 spread holds; a repeated break of one position
+/// gives the same amount (recorded deviation in `notes.md`).
+#[must_use]
+pub fn vase_experience(pos: [i32; 3]) -> i32 {
+    let draw = XoroshiroRandom::new(block_pos_as_long(pos)).next_float();
+    (draw * VASE_EXPERIENCE_BOUND as f32) as i32
+}
+
+// ---------------------------------------------------------------------------
+// Ancient compass temple tracking (slice 37)
+// ---------------------------------------------------------------------------
+
+/// The ancient compass item, whose tracker this port carries.
+pub const ANCIENT_COMPASS: &str = "deeperdarker:ancient_compass";
+/// The structure tag the compass searches: the jar's own
+/// `#deeperdarker:ancient_temple` (one member, `deeperdarker:ancient_temple`).
+pub const ANCIENT_TEMPLE_TAG: &str = "#deeperdarker:ancient_temple";
+/// The rings of placement cells searched around the player: the 5 upstream
+/// passes to `ServerLevel.findNearestMapStructure`.
+pub const TEMPLE_SEARCH_RADIUS: i32 = 5;
+/// The component the tracker is saved in (upstream
+/// `DDDataComponents.TEMPLE_TRACKER`).
+pub const TEMPLE_TRACKER_COMPONENT: &str = "deeperdarker:temple_tracker";
+
+/// The ancient compass's temple tracker, as the
+/// `deeperdarker:temple_tracker` component holds it (upstream `TempleTracker`,
+/// an optional `GlobalPos`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TempleTracker {
+    /// The stack carries no tracker yet: the next inventory tick searches.
+    Untracked,
+    /// The search ran and found no temple (upstream `TempleTracker.empty`).
+    Empty,
+    /// The search found a temple start: its dimension and locate position
+    /// (upstream `GlobalPos.of(dimension, pos)`).
+    Linked { dimension: String, pos: [i32; 3] },
+}
+
+/// The centre of a structure start's locate position, as the needle measures it.
+fn target_centre(target: [i32; 3]) -> [f64; 3] {
+    [
+        f64::from(target[0]) + 0.5,
+        f64::from(target[1]) + 0.5,
+        f64::from(target[2]) + 0.5,
+    ]
+}
+
+/// The horizontal distance from `origin` to a structure start, in blocks.
+#[must_use]
+pub fn temple_distance(origin: [f64; 3], target: [i32; 3]) -> f64 {
+    let centre = target_centre(target);
+    (centre[0] - origin[0]).hypot(centre[2] - origin[2])
+}
+
+/// The needle angle pointing at `target`, in degrees `0..360`: vanilla
+/// `CompassAngleState.calculate` at rest (both branches settle on the same
+/// angle; the wobble is the easing only), relative to the player's
+/// `yaw_degrees` (0 faces south, 90 west, as the game's yaw).
+#[must_use]
+pub fn needle_bearing(origin: [f64; 3], yaw_degrees: f32, target: [i32; 3]) -> f32 {
+    let centre = target_centre(target);
+    let angle_to_target =
+        (centre[2] - origin[2]).atan2(centre[0] - origin[0]) / (std::f64::consts::PI * 2.0);
+    let owner_y = f64::from(yaw_degrees).rem_euclid(360.0) / 360.0;
+    let turns = (0.5 - (owner_y - 0.25 - angle_to_target)).rem_euclid(1.0);
+    (turns * 360.0) as f32
+}
+
+/// What the compass needle points at, if anything: upstream's `valid` filter
+/// keeps a linked start only in the player's own dimension and away from its
+/// centre (a target the player stands on spins the needle instead).
+#[must_use]
+pub fn compass_target(
+    tracker: &TempleTracker,
+    level_dimension: &str,
+    origin: [f64; 3],
+) -> Option<[i32; 3]> {
+    let TempleTracker::Linked { dimension, pos } = tracker else {
+        return None;
+    };
+    if dimension != level_dimension {
+        return None;
+    }
+    let centre = target_centre(*pos);
+    let d = [
+        centre[0] - origin[0],
+        centre[1] - origin[1],
+        centre[2] - origin[2],
+    ];
+    let dist_sqr = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    (dist_sqr >= 1.0e-5).then_some(*pos)
+}
+
+/// The `/deeperdarker compass` readout: the held compass's tracker, and for a
+/// linked one the needle bearing and horizontal distance from the player.
+#[must_use]
+pub fn compass_readout(
+    tracker: &TempleTracker,
+    level_dimension: &str,
+    origin: [f64; 3],
+    yaw_degrees: f32,
+) -> String {
+    let TempleTracker::Linked { dimension, pos } = tracker else {
+        return match tracker {
+            TempleTracker::Untracked => "ancient_compass untracked".to_owned(),
+            _ => "ancient_compass none".to_owned(),
+        };
+    };
+    let head = format!(
+        "ancient_compass linked={dimension}@{},{},{}",
+        pos[0], pos[1], pos[2]
+    );
+    match compass_target(tracker, level_dimension, origin) {
+        Some(target) => format!(
+            "{head} bearing={:.1} distance={:.1}",
+            needle_bearing(origin, yaw_degrees, target),
+            temple_distance(origin, target)
+        ),
+        None => format!("{head} no-target"),
+    }
+}
+
+/// The `deeperdarker:glowing` potion: upstream `DDPotions.GLOWING` carries
+/// 3600 ticks of vanilla glowing. It has no long form (no jar mix extends it).
+pub const GLOWING_POTION: &str = "deeperdarker:glowing";
+/// The `deeperdarker:sculk_affinity` potion, 3600 ticks of the mod effect.
+pub const SCULK_AFFINITY_POTION: &str = "deeperdarker:sculk_affinity";
+/// The redstone-extended `deeperdarker:long_sculk_affinity` potion, 9600 ticks.
+pub const LONG_SCULK_AFFINITY_POTION: &str = "deeperdarker:long_sculk_affinity";
+/// The mod effect `deeperdarker:sculk_affinity` declared as content
+/// (`DDEffects.SCULK_AFFINITY`: beneficial, colour 0x00ffd0).
+pub const SCULK_AFFINITY_EFFECT: &str = "deeperdarker:sculk_affinity";
+/// Upstream `DDPotions` potion durations: `GLOWING` and `SCULK_AFFINITY` are
+/// 3600 ticks, `LONG_SCULK_AFFINITY` is 9600 ticks.
+pub const POTION_DURATION: i32 = 3600;
+/// The extended sculk-affinity duration (`DDPotions.LONG_SCULK_AFFINITY`).
+pub const LONG_POTION_DURATION: i32 = 9600;
+/// Upstream `DDEffects.SCULK_AFFINITY` category and colour.
+pub const SCULK_AFFINITY_CATEGORY: &str = "beneficial";
+/// The effect's declared RGB colour, `0x00ffd0`.
+pub const SCULK_AFFINITY_COLOR: u32 = 0x0000_ffd0;
+/// The jar's brewing reagents (`DDItems`).
+pub const GLEAM_GEL: &str = "deeperdarker:gleam_gel";
+/// The jar's soul crystal reagent.
+pub const SOUL_CRYSTAL: &str = "deeperdarker:soul_crystal";
+/// The jar's soul dust reagent.
+pub const SOUL_DUST: &str = "deeperdarker:soul_dust";
+
+/// One jar brewing mix (`DeeperDarkerEvents.registerBrewingRecipes`), with
+/// the potion it produces and that potion's single effect and duration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BrewingMix {
+    /// The input potion id (`Potions.AWKWARD`, `INVISIBILITY`,
+    /// `LONG_INVISIBILITY`, or this mod's `sculk_affinity`).
+    pub input: &'static str,
+    /// The reagent item id.
+    pub reagent: &'static str,
+    /// The resulting potion id (`DDPotions`).
+    pub output: &'static str,
+    /// The resulting potion's effect id.
+    pub effect: &'static str,
+    /// The effect duration in ticks.
+    pub duration: i32,
+}
+
+/// The jar's five brewing mixes, in upstream registration order.
+pub const BREWING_MIXES: &[BrewingMix] = &[
+    BrewingMix {
+        input: "minecraft:awkward",
+        reagent: GLEAM_GEL,
+        output: GLOWING_POTION,
+        effect: "minecraft:glowing",
+        duration: POTION_DURATION,
+    },
+    BrewingMix {
+        input: "minecraft:awkward",
+        reagent: SOUL_CRYSTAL,
+        output: SCULK_AFFINITY_POTION,
+        effect: SCULK_AFFINITY_EFFECT,
+        duration: POTION_DURATION,
+    },
+    BrewingMix {
+        input: "minecraft:invisibility",
+        reagent: SOUL_DUST,
+        output: SCULK_AFFINITY_POTION,
+        effect: SCULK_AFFINITY_EFFECT,
+        duration: POTION_DURATION,
+    },
+    BrewingMix {
+        input: SCULK_AFFINITY_POTION,
+        reagent: "minecraft:redstone",
+        output: LONG_SCULK_AFFINITY_POTION,
+        effect: SCULK_AFFINITY_EFFECT,
+        duration: LONG_POTION_DURATION,
+    },
+    BrewingMix {
+        input: "minecraft:long_invisibility",
+        reagent: SOUL_DUST,
+        output: LONG_SCULK_AFFINITY_POTION,
+        effect: SCULK_AFFINITY_EFFECT,
+        duration: LONG_POTION_DURATION,
+    },
+];
+
+/// One brewed potion's result: its potion id, effect id and duration.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Brewed {
+    /// The resulting potion id.
+    pub output: &'static str,
+    /// The potion's effect id.
+    pub effect: &'static str,
+    /// The effect duration in ticks.
+    pub duration: i32,
+}
+
+/// The jar's brewing result for an `(input, reagent)` pair, or `None` when
+/// the jar adds no mix for it (vanilla's own mixes are not this table's).
+#[must_use]
+pub fn brew_output(input: &str, reagent: &str) -> Option<Brewed> {
+    BREWING_MIXES
+        .iter()
+        .find(|m| m.input == input && m.reagent == reagent)
+        .map(|m| Brewed {
+            output: m.output,
+            effect: m.effect,
+            duration: m.duration,
+        })
 }
 
 #[cfg(test)]
@@ -1883,29 +2874,30 @@ mod tests {
 
     #[test]
     fn sculkjaw_census_matches_the_jar_inventory() {
-        // Jar 1.4.1 measured (slice 16, census-sculkdrop-0.1.15.log):
+        // Jar 1.4.1 measured (slice 16, census-sculkdrop-0.1.15.log;
+        // v1.4.1 source read in slice 20, clone deleted):
         // 1 blockstate (`biting=false/true` variants on cube_top
         // models); the worldgen ore feature names the full state
-        // set {biting=false, can_bite=true}. Loot: a single
-        // silk-gated self-drop pool with no else pool. Recipes: 0
-        // in every namespace/subtree. Hoe tag: sculk_jaw is the jar
-        // list's last member. The declaration + state + loot carry
-        // as data; the BaseEntityBlock core (XP steal/store) and
-        // its tick/step/entity-inside/XP-steal/on-remove/collision
-        // pieces stay blocked per piece.
+        // set {biting=false, can_bite=true}; the constructor's
+        // default is {biting=false, can_bite=true} and
+        // getCollisionShape is empty while biting (both carried as
+        // content). Loot: a single silk-gated self-drop pool with
+        // no else pool. Recipes: 0 in every namespace/subtree.
+        // Hoe tag: sculk_jaw is the jar list's last member. The BE
+        // type + XP store, the entity-inside bite and the
+        // scheduled-tick re-arm are native; the step-on/XP-steal/
+        // on-remove pieces stay blocked on the pin's write
+        // surface.
         assert_eq!(SCULKJAW_NEW_BLOCK_IDS, &["deeperdarker:sculk_jaw"]);
         assert!(SCULKJAW_RECIPE_IDS.is_empty());
         assert_eq!(
             SCULKJAW_BLOCKED_BEHAVIOURS,
             &[
                 "blocked(no-measured-light-level)",
-                "blocked(no-sculk-jaw-block-entity)",
-                "blocked(no-sculk-jaw-tick)",
                 "blocked(no-sculk-jaw-step-on)",
-                "blocked(no-sculk-jaw-entity-inside)",
                 "blocked(no-sculk-jaw-xp-steal)",
+                "blocked(no-player-total-experience-setter)",
                 "blocked(no-sculk-jaw-on-remove)",
-                "blocked(no-sculk-jaw-collision-shape)",
             ]
         );
         assert!(!REMAINING4_NEW_BLOCK_IDS.contains(&"deeperdarker:sculk_jaw"));
@@ -1925,5 +2917,775 @@ mod tests {
                 .all(|r| r.input_block != TEMPLE_SIGNATURE_BLOCK
                     && r.output_block != TEMPLE_SIGNATURE_BLOCK)
         );
+    }
+
+    #[test]
+    fn sculxjaw_xp_steal_matches_the_upstream_rule() {
+        // Derived from KyaniteMods/DeeperAndDarker v1.4.1
+        // (SculkJawBlockEntity.stealXP): level 0 with fewer than 4
+        // total points loses all of them, otherwise exactly 4.
+        assert_eq!(
+            steal_xp(0, 0, 2),
+            XpTake {
+                taken: 2,
+                stored_after: 2
+            }
+        );
+        assert_eq!(
+            steal_xp(2, 0, 4),
+            XpTake {
+                taken: 4,
+                stored_after: 6
+            }
+        );
+        assert_eq!(
+            steal_xp(3, 5, 100),
+            XpTake {
+                taken: 4,
+                stored_after: 7
+            }
+        );
+        assert_eq!(
+            steal_xp(0, 0, 0),
+            XpTake {
+                taken: 0,
+                stored_after: 0
+            }
+        );
+    }
+
+    #[test]
+    fn sculxjaw_step_gate_matches_the_upstream_guards() {
+        // A plain living player on a can_bite jaw bites; a creative
+        // or crouching player and a sculk-tagged monster are skipped;
+        // can_bite=false and a non-living entity never bite.
+        assert!(step_bites(true, true, true, false, false, false));
+        assert!(!step_bites(true, true, true, true, false, false));
+        assert!(!step_bites(true, true, true, false, true, false));
+        assert!(!step_bites(true, true, false, false, false, true));
+        assert!(!step_bites(false, true, true, false, false, false));
+        assert!(!step_bites(true, false, false, false, false, false));
+    }
+
+    #[test]
+    fn sculxjaw_inside_and_tick_rules_match_the_upstream_behaviour() {
+        assert!(inside_hurts(true));
+        assert!(!inside_hurts(false));
+        assert_eq!(clears_biting_on_tick(true), Some(false));
+        assert_eq!(clears_biting_on_tick(false), None);
+        assert_eq!(
+            (SCULKJAW_BITE_DAMAGE, SCULKJAW_BITE_XP, SCULKJAW_BITE_TICKS),
+            (3.0, 4, 35)
+        );
+    }
+
+    #[test]
+    fn wardengear_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured: the gear family ships 18 smithing_transform
+        // recipes (9 per material) plus 7 shaped/shapeless crafts, and its
+        // two armor materials' defense tables are 4/9/7/4 and 3/8/6/3.
+        assert_eq!(GEAR_SMITHING.len(), 18);
+        assert_eq!(
+            GEAR_SMITHING
+                .iter()
+                .filter(|g| g.template == "deeperdarker:warden_upgrade_smithing_template")
+                .count(),
+            9
+        );
+        assert_eq!(
+            smithing_result(
+                "deeperdarker:warden_upgrade_smithing_template",
+                "minecraft:netherite_chestplate",
+                "deeperdarker:reinforced_echo_shard"
+            ),
+            Some("deeperdarker:warden_chestplate")
+        );
+        assert_eq!(
+            smithing_result(
+                "deeperdarker:resonarium_upgrade_smithing_template",
+                "minecraft:diamond_chestplate",
+                "deeperdarker:resonarium_plate"
+            ),
+            Some("deeperdarker:resonarium_chestplate")
+        );
+        assert_eq!(
+            smithing_result(
+                "deeperdarker:warden_upgrade_smithing_template",
+                "minecraft:diamond_chestplate",
+                "deeperdarker:reinforced_echo_shard"
+            ),
+            None
+        );
+        assert_eq!(armor_points("deeperdarker:warden_chestplate"), Some(9));
+        assert_eq!(armor_points("deeperdarker:resonarium_chestplate"), Some(8));
+        assert_eq!(armor_points("deeperdarker:warden_leggings"), Some(7));
+        assert_eq!(armor_points("deeperdarker:resonarium_helmet"), Some(3));
+        assert_eq!(armor_points("deeperdarker:warden_sword"), None);
+        assert_eq!(armor_toughness("deeperdarker:warden_chestplate"), Some(4.0));
+        assert_eq!(
+            armor_toughness("deeperdarker:resonarium_chestplate"),
+            Some(2.0)
+        );
+        let warden: u32 = ["helmet", "chestplate", "leggings", "boots"]
+            .iter()
+            .filter_map(|piece| armor_points(&format!("deeperdarker:warden_{piece}")))
+            .sum();
+        assert_eq!(warden, 24);
+        let resonarium: u32 = ["helmet", "chestplate", "leggings", "boots"]
+            .iter()
+            .filter_map(|piece| armor_points(&format!("deeperdarker:resonarium_{piece}")))
+            .sum();
+        assert_eq!(resonarium, 20);
+    }
+
+    /// Upstream `WardenArmorItem.inventoryTick` (v1.4.1): a worn helmet clears
+    /// blindness and darkness. Slot numbers as `inventory_tick` documents them:
+    /// 0..35 inventory, the armour 100 feet to 103 head, -106 the off hand.
+    #[test]
+    fn warden_helmet_clears_its_two_effects_only_from_the_head() {
+        assert_eq!(HEAD_ARMOR_SLOT, 103);
+        assert!(warden_helmet_covers_slot(103));
+        assert!(!warden_helmet_covers_slot(102));
+        assert!(!warden_helmet_covers_slot(36));
+        assert!(!warden_helmet_covers_slot(-106));
+        assert_eq!(
+            WARDEN_HELMET_CLEARED_EFFECTS,
+            &["minecraft:blindness", "minecraft:darkness"]
+        );
+        assert!(warden_helmet_clears_effect("minecraft:blindness"));
+        assert!(warden_helmet_clears_effect("minecraft:darkness"));
+        assert!(!warden_helmet_clears_effect("minecraft:poison"));
+    }
+
+    /// `ResonariumArmorItem.supportsEnchantment` against the jar's
+    /// `data/deeperdarker/tags/enchantment/resonarium_excludes.json`.
+    #[test]
+    fn resonarium_armor_refuses_the_jars_exclusion_tag() {
+        assert_eq!(
+            RESONARIUM_EXCLUDES,
+            &[
+                "minecraft:protection",
+                "minecraft:blast_protection",
+                "minecraft:fire_protection",
+                "minecraft:projectile_protection",
+                "minecraft:mending",
+            ]
+        );
+        assert_eq!(
+            RESONARIUM_ARMOR,
+            &[
+                "deeperdarker:resonarium_helmet",
+                "deeperdarker:resonarium_chestplate",
+                "deeperdarker:resonarium_leggings",
+                "deeperdarker:resonarium_boots",
+            ]
+        );
+        for piece in ["helmet", "chestplate", "leggings", "boots"] {
+            let id = format!("deeperdarker:resonarium_{piece}");
+            assert!(is_resonarium_armor(&id));
+        }
+        assert!(!is_resonarium_armor("deeperdarker:resonarium_sword"));
+        assert!(!is_resonarium_armor("deeperdarker:warden_chestplate"));
+        let chest = "deeperdarker:resonarium_chestplate";
+        let helmet = "deeperdarker:resonarium_helmet";
+        assert!(resonarium_refuses(chest, "minecraft:protection"));
+        assert!(resonarium_refuses(helmet, "minecraft:mending"));
+        assert!(!resonarium_refuses(chest, "minecraft:unbreaking"));
+        assert!(!resonarium_refuses(
+            "minecraft:diamond_chestplate",
+            "minecraft:protection"
+        ));
+    }
+
+    /// `ItemPart::supports_enchantment`'s answer for resonarium armor: the
+    /// jar's exclusion tag is refused, every other pair falls through.
+    #[test]
+    fn resonarium_vetoes_only_the_jars_excluded_enchantments() {
+        let chest = "deeperdarker:resonarium_chestplate";
+        let helmet = "deeperdarker:resonarium_helmet";
+        // The carried exclusion tag is refused outright.
+        assert_eq!(
+            resonarium_enchant_support(chest, "minecraft:protection"),
+            Some(false)
+        );
+        assert_eq!(
+            resonarium_enchant_support(helmet, "minecraft:mending"),
+            Some(false)
+        );
+        // Every other pair falls through to vanilla's supported-items list.
+        assert_eq!(
+            resonarium_enchant_support(chest, "minecraft:unbreaking"),
+            None
+        );
+        assert_eq!(
+            resonarium_enchant_support(chest, "minecraft:sharpness"),
+            None
+        );
+        // Other items are never vetoed by this rule.
+        assert_eq!(
+            resonarium_enchant_support("minecraft:diamond_chestplate", "minecraft:protection"),
+            None
+        );
+    }
+
+    /// Upstream `DeeperDarkerEvents.livingDamageEvent` (v1.4.1) on a hit that
+    /// does not bypass armor: each worn resonarium piece takes a quarter of the
+    /// hit's post-armor damage, so a full set takes none.
+    #[test]
+    fn resonarium_reduction_quarters_per_worn_piece() {
+        assert_eq!(resonarium_reduced_damage(8.0, 0), 8.0);
+        assert_eq!(resonarium_reduced_damage(8.0, 1), 6.0);
+        assert_eq!(resonarium_reduced_damage(8.0, 2), 4.0);
+        assert_eq!(resonarium_reduced_damage(8.0, 3), 2.0);
+        assert_eq!(resonarium_reduced_damage(8.0, 4), 0.0);
+        // One quarter of the incoming value is computed once: two pieces take
+        // half, not seven sixteenths.
+        assert!((resonarium_reduced_damage(8.0, 2) - 4.0).abs() < 1e-6);
+        assert!((resonarium_reduced_damage(6.464, 1) - 4.848).abs() < 1e-5);
+        // Only four armor slots exist, and a zero hit stays zero.
+        assert_eq!(resonarium_reduced_damage(8.0, 5), 0.0);
+        assert_eq!(resonarium_reduced_damage(0.0, 3), 0.0);
+        // The count is membership in the jar's resonarium_armor tag.
+        assert_eq!(resonarium_pieces(&["deeperdarker:resonarium_helmet"]), 1);
+        assert_eq!(
+            resonarium_pieces(&[
+                "deeperdarker:resonarium_helmet",
+                "minecraft:diamond_chestplate",
+                "deeperdarker:resonarium_boots",
+            ]),
+            2
+        );
+    }
+
+    /// Upstream `DeeperDarkerEvents.armorHurtEvent` (v1.4.1): every resonarium
+    /// piece's `ArmorHurt.newDamage` is zeroed, every other piece keeps the
+    /// damage vanilla worked out.
+    #[test]
+    fn resonarium_armor_takes_no_durability_damage() {
+        const DIAMOND: &str = "minecraft:diamond_chestplate";
+        for piece in ["helmet", "chestplate", "leggings", "boots"] {
+            let id = format!("deeperdarker:resonarium_{piece}");
+            assert_eq!(armor_hurt_new_damage(&id, 1.0), 0.0);
+            assert_eq!(armor_hurt_new_damage(&id, 3.5), 0.0);
+        }
+        assert_eq!(armor_hurt_new_damage(DIAMOND, 1.0), 1.0);
+        assert_eq!(armor_hurt_new_damage(DIAMOND, 3.5), 3.5);
+        let warden = "deeperdarker:warden_chestplate";
+        assert_eq!(armor_hurt_new_damage(warden, 2.0), 2.0);
+        let sword = "deeperdarker:resonarium_sword";
+        assert_eq!(armor_hurt_new_damage(sword, 2.0), 2.0);
+    }
+
+    /// Upstream `SonorousStaffItem.releaseUsing` (v1.4.1) evaluated
+    /// independently:
+    ///   damage = round(50*(volume/4+1)/(1+16/exp(0.06*timeUsed)))
+    ///   range  = min(80, round(4.5*(2*reverb/3+1)*ln(timeUsed+1)))
+    ///   hit    = round(damage*(1-(1/3)*(i/range)^2))
+    #[test]
+    fn sonorous_staff_formulas_match_the_upstream_source() {
+        assert_eq!(sonorous_damage(0, 0), 3);
+        assert_eq!(sonorous_damage(0, 20), 9);
+        assert_eq!(sonorous_damage(0, 40), 20);
+        assert_eq!(sonorous_damage(0, 111), 49);
+        assert_eq!(sonorous_damage(0, 200), 50);
+        assert_eq!(sonorous_damage(4, 40), 41);
+        assert_eq!(sonorous_damage(4, 111), 98);
+        assert_eq!(sonorous_range(0, 0), 0);
+        assert_eq!(sonorous_range(0, 20), 14);
+        assert_eq!(sonorous_range(0, 40), 17);
+        assert_eq!(sonorous_range(0, 111), 21);
+        assert_eq!(sonorous_range(3, 40), 50);
+        assert_eq!(sonorous_range(3, 200), 72);
+        assert_eq!(sonorous_range(0, 100_000_000), 80);
+        assert_eq!(sonorous_cell_damage(20, 8, 17), 19);
+        assert_eq!(sonorous_cell_damage(20, 7, 17), 19);
+        assert_eq!(sonorous_cell_damage(20, 9, 17), 18);
+        assert_eq!(sonorous_cell_damage(49, 9, 21), 46);
+        assert_eq!(sonorous_cell_damage(49, 12, 21), 44);
+        assert_eq!(sonorous_cell_damage(49, 13, 21), 43);
+        assert_eq!(sonorous_cell_damage(5, 0, 10), 5);
+        assert_eq!(sonorous_cell_damage(5, 0, 0), 0);
+        assert_eq!(sonorous_time_used(72000, 72000 - 111), 111);
+        assert_eq!(sonorous_time_used(72000, 72000), 0);
+        assert_eq!(sonorous_time_used(72000, 72000 + 5), 0);
+        // The staff's two enchantments are the jar's own ids; their levels
+        // come from the carried enchantment data, not a pin.
+        assert_eq!(
+            (SONOROUS_VOLUME_ID, SONOROUS_REVERBERATION_ID),
+            ("deeperdarker:volume", "deeperdarker:reverberation")
+        );
+        assert_eq!(
+            (SONOROUS_USE_DURATION, SONOROUS_COOLDOWN_TICKS),
+            (72000, 20)
+        );
+    }
+
+    /// The staff reads its two enchantment levels off the stack at release
+    /// (upstream `stack.getEnchantmentLevel(lookup.getOrThrow(DDEnchantments.…))`).
+    #[test]
+    fn sonorous_levels_read_the_staff_enchantments() {
+        let e = |id: &str, level: u32| (id.to_owned(), level);
+        assert_eq!(sonorous_levels(&[]), (0, 0));
+        assert_eq!(sonorous_levels(&[e("deeperdarker:volume", 4)]), (4, 0));
+        assert_eq!(
+            sonorous_levels(&[e("deeperdarker:reverberation", 3)]),
+            (0, 3)
+        );
+        assert_eq!(
+            sonorous_levels(&[
+                e("minecraft:unbreaking", 3),
+                e("deeperdarker:volume", 2),
+                e("deeperdarker:reverberation", 1),
+            ]),
+            (2, 1)
+        );
+    }
+
+    #[test]
+    fn sonorous_staff_geometry_matches_vanilla() {
+        // Vec3.directionFromRotation: yaw 0 is +Z, -90 is +X, pitch +90 is down.
+        let close = |got: [f64; 3], want: [f64; 3]| {
+            for axis in 0..3 {
+                assert!(
+                    (got[axis] - want[axis]).abs() < 1e-9,
+                    "axis {axis}: {got:?} != {want:?}"
+                );
+            }
+        };
+        close(look_vector(0.0, 0.0), [0.0, 0.0, 1.0]);
+        close(look_vector(-90.0, 0.0), [1.0, 0.0, 0.0]);
+        close(look_vector(90.0, 0.0), [-1.0, 0.0, 0.0]);
+        close(look_vector(0.0, 90.0), [0.0, -1.0, 0.0]);
+        close(
+            look_vector(0.0, 45.0),
+            [
+                0.0,
+                -std::f64::consts::FRAC_1_SQRT_2,
+                std::f64::consts::FRAC_1_SQRT_2,
+            ],
+        );
+        // A cell is the block containing the point: floor, never truncation
+        // toward zero (the upstream cast's off-by-one at negative coordinates).
+        assert_eq!(
+            sonorous_scan_cell([0.5, 64.62, 0.5], [1.0, 0.0, 0.0], 7),
+            [7, 64, 0]
+        );
+        assert_eq!(
+            sonorous_scan_cell([-0.5, 64.62, 0.5], [1.0, 0.0, 0.0], 0),
+            [-1, 64, 0]
+        );
+        assert_eq!(
+            sonorous_scan_cell([-100.5, 202.62, -100.5], [-1.0, 0.0, 0.0], 12),
+            [-113, 202, -101]
+        );
+        assert_eq!(
+            sonorous_cell_box([0, 0, 0]),
+            [[-0.4, -0.4, -0.4], [1.4, 1.4, 1.4]]
+        );
+        assert_eq!(sonorous_knockback([1.0, 0.5, -1.0], 0.0), [1.0, 0.5, -1.0]);
+        assert_eq!(sonorous_knockback([1.0, 0.5, -1.0], 0.5), [0.5, 0.25, -0.5]);
+        assert_eq!(sonorous_knockback([1.0, 0.0, 0.0], 1.0), [0.0, 0.0, 0.0]);
+        assert!(is_air_block("minecraft:air"));
+        assert!(is_air_block("minecraft:cave_air"));
+        assert!(is_air_block("minecraft:void_air"));
+        assert!(!is_air_block("minecraft:stone"));
+    }
+
+    #[test]
+    fn soulelytra_boost_matches_the_pins_rocket_formula() {
+        // The pin's own FireworkRocketEntity tick (follow_own_player) adds
+        // look*0.1 + (look*1.5 - v)*0.5 per axis; cases hand-computed.
+        let close = |got: [f64; 3], want: [f64; 3]| {
+            for (axis, (&g, &w)) in got.iter().zip(&want).enumerate() {
+                assert!((g - w).abs() < 1e-12, "axis {axis}: {got:?} != {want:?}");
+            }
+        };
+        close(rocket_boost([0.0; 3], [0.0, 0.0, 1.0]), [0.0, 0.0, 0.85]);
+        close(
+            rocket_boost([0.4, -0.1, 0.0], [1.0, 0.0, 0.0]),
+            [1.05, -0.05, 0.0],
+        );
+        close(
+            rocket_boost([0.2, -0.3, 0.4], [0.0, -1.0, 0.0]),
+            [0.1, -1.0, 0.2],
+        );
+    }
+
+    #[test]
+    fn soulelytra_boosts_only_gliding_with_the_worn_elytra_off_cooldown() {
+        assert!(soul_elytra_boosts(true, SOUL_ELYTRA, false));
+        assert!(!soul_elytra_boosts(true, SOUL_ELYTRA, true));
+        assert!(!soul_elytra_boosts(true, "minecraft:elytra", false));
+        assert!(!soul_elytra_boosts(false, SOUL_ELYTRA, false));
+    }
+
+    #[test]
+    fn soulelytra_horizontal_speed_ignores_fall() {
+        assert_eq!(horizontal_speed([0.0, -5.0, 0.0]), 0.0);
+        assert_eq!(horizontal_speed([3.0, 0.0, 4.0]), 5.0);
+        assert_eq!(horizontal_speed([0.0, 2.0, -2.5]), 2.5);
+    }
+
+    #[test]
+    fn amber_xoroshiro_matches_the_jar_vector() {
+        // Java `new XoroshiroRandomSource(0)`: nextInt(1)=0, nextInt(16)=2,2,
+        // nextLong=2160572957309072155, measured against the jar by the pin's
+        // own oracle test (horizon-core/src/random/worldgen/oracle_tests.rs,
+        // `the_xoroshiro_root_matches_the_jar`). Each bounded draw consumes
+        // one nextLong, so the fourth raw draw is that value.
+        let mut rng = XoroshiroRandom::new(0);
+        let _ = rng.next_long();
+        let _ = rng.next_long();
+        let _ = rng.next_long();
+        assert_eq!(rng.next_long(), 2_160_572_957_309_072_155);
+    }
+
+    #[test]
+    fn amber_pos_packing_matches_java_block_pos_as_long() {
+        // BlockPos.asLong: x in bits 38.., z in 12.., y in the low 12.
+        assert_eq!(block_pos_as_long([0, 0, 0]), 0);
+        assert_eq!(
+            block_pos_as_long([1, 2, 3]),
+            (1i64 << 38) | (3i64 << 12) | 2
+        );
+        assert_eq!(
+            block_pos_as_long([-1, -1, -1]),
+            (0x3ff_ffffi64 << 38) | (0x3ff_ffffi64 << 12) | 0xfff
+        );
+    }
+
+    #[test]
+    fn amber_fossil_verdicts_match_the_jar_rule() {
+        // The first Xoroshiro float at these positions: [112,200,110] is
+        // 0.165274918 (< 0.2, a leech) and [110,200,110] is 0.737153709
+        // (loot). The generator itself is pinned by the jar vector above.
+        assert_eq!(AMBER_LEECH_CHANCE, 0.2);
+        assert!(amber_is_leech([112, 200, 110]));
+        assert!(!amber_is_leech([110, 200, 110]));
+    }
+
+    #[test]
+    fn amber_silk_branch_matches_upstreams_break_event() {
+        // DeeperDarkerEvents.breakEvent (v1.4.1): a fossilized amber under a
+        // silk-touch tool drops the amber item carrying its saved data;
+        // without silk it pops the stored item (or spawns the leech); a plain
+        // amber is the block's own silk-gated loot table.
+        assert_eq!(amber_break_action(false, false), AmberBreak::Block);
+        assert_eq!(amber_break_action(false, true), AmberBreak::Block);
+        assert_eq!(amber_break_action(true, false), AmberBreak::Stored);
+        assert_eq!(amber_break_action(true, true), AmberBreak::SilkData);
+        assert_eq!(SILK_TOUCH_ID, "minecraft:silk_touch");
+        assert!(!has_silk_touch(&[]));
+        assert!(has_silk_touch(&[(SILK_TOUCH_ID.to_string(), 1)]));
+        assert!(!has_silk_touch(&[("minecraft:fortune".to_string(), 3)]));
+        assert!(!has_silk_touch(&[(SILK_TOUCH_ID.to_string(), 0)]));
+    }
+
+    #[test]
+    fn amber_placement_state_follows_the_carried_component() {
+        // CrystallizedAmberBlock.getStateForPlacement (v1.4.1): FOSSILIZED is
+        // `stack.has(DataComponents.BLOCK_ENTITY_DATA)`, the component a
+        // silk-touch amber break writes.
+        assert_eq!(BLOCK_ENTITY_DATA_ID, "minecraft:block_entity_data");
+        assert!(!amber_placed_fossilized(&[]));
+        assert!(!amber_placed_fossilized(&[
+            "minecraft:custom_name".to_string()
+        ]));
+        assert!(amber_placed_fossilized(&[BLOCK_ENTITY_DATA_ID.to_string()]));
+        assert!(amber_placed_fossilized(&[
+            "minecraft:custom_name".to_string(),
+            BLOCK_ENTITY_DATA_ID.to_string(),
+        ]));
+    }
+
+    #[test]
+    fn pot_accepts_upstreams_insert_condition() {
+        // GloomslatePotBlock.useItemOn (v1.4.1): an empty pot takes any
+        // stack; a filled one takes the same item and components only while
+        // the stored count is below the stack's max size.
+        let diamond = |count| PotStack {
+            id: "minecraft:diamond".into(),
+            components: String::new(),
+            count,
+        };
+        let emerald = PotStack {
+            id: "minecraft:emerald".into(),
+            ..diamond(1)
+        };
+        let enchanted = PotStack {
+            components: "enchantments".into(),
+            ..diamond(1)
+        };
+        assert!(pot_accepts(None, &diamond(1), 64));
+        assert!(pot_accepts(Some(&diamond(1)), &diamond(1), 64));
+        assert!(pot_accepts(Some(&diamond(63)), &diamond(1), 64));
+        assert!(!pot_accepts(Some(&diamond(64)), &diamond(1), 64));
+        // A different item, or the same item with another component patch.
+        assert!(!pot_accepts(Some(&diamond(1)), &emerald, 64));
+        assert!(!pot_accepts(Some(&diamond(1)), &enchanted, 64));
+        // A stack whose max is 16 fills at 16.
+        assert!(!pot_accepts(Some(&diamond(16)), &diamond(1), 16));
+    }
+
+    #[test]
+    fn pot_insert_grows_the_stored_stack_and_only_survival_consumes() {
+        let diamond = |count| PotStack {
+            id: "minecraft:diamond".into(),
+            components: String::new(),
+            count,
+        };
+        assert_eq!(pot_after_insert(None, &diamond(1)).count, 1);
+        assert_eq!(pot_after_insert(Some(&diamond(1)), &diamond(1)).count, 2);
+        assert_eq!(pot_after_insert(Some(&diamond(63)), &diamond(1)).count, 64);
+        assert_eq!(pot_after_insert(None, &diamond(1)).id, "minecraft:diamond");
+        // consumeAndReturn(1, player): a survival hand loses one, a creative
+        // one keeps it.
+        assert!(pot_consumes_from_hand(false));
+        assert!(!pot_consumes_from_hand(true));
+    }
+
+    #[test]
+    fn vase_experience_is_the_position_seeded_zero_to_three_draw() {
+        // AncientVaseBlock.getExpDrop (v1.4.1) is nextInt(0, 4). The
+        // generator is jar-anchored by amber_xoroshiro_matches_the_jar_vector
+        // and its first floats at [112,200,110]/[110,200,110] are pinned by
+        // the slice-28 test above; [130,200,102]'s 0.456419885 comes from an
+        // independent Xoroshiro128++ implementation of the same algorithm.
+        // floor(4 * float) is the carried amount.
+        assert_eq!(VASE_EXPERIENCE_BOUND, 4);
+        assert_eq!(vase_experience([112, 200, 110]), 0);
+        assert_eq!(vase_experience([110, 200, 110]), 2);
+        assert_eq!(vase_experience([130, 200, 102]), 1);
+        // Every amount is in 0..4 and the spread reaches all four values.
+        let mut seen = [0u32; 4];
+        for x in 96..112 {
+            for z in 96..112 {
+                seen[vase_experience([x, 64, z]) as usize] += 1;
+            }
+        }
+        assert!(seen.iter().all(|&n| n > 0), "spread {seen:?}");
+    }
+
+    #[test]
+    fn doodadsign_census_matches_the_jar_inventory() {
+        // Jar 1.4.1 measured (unzip -l, v1.4.1 source read this slice,
+        // clone deleted): 8 sign blockstates (echo/bloom x standing,
+        // wall, hanging, wall hanging); DDBlocks registers the ECHO and
+        // BLOOM `WoodType`s; the two block entity classes
+        // (DDSignBlockEntity/DDHangingSignBlockEntity) only override
+        // getType(), so the pin's sign-template block entity is the whole
+        // behaviour. The wood types are named in this port's namespace
+        // because the editor background textures are generated here.
+        assert_eq!(SIGN_WOOD_TYPES.len(), 8);
+        assert_eq!(
+            sign_wood_type("deeperdarker:echo_sign"),
+            Some("deeperdarker:echo")
+        );
+        assert_eq!(
+            sign_wood_type("deeperdarker:bloom_wall_hanging_sign"),
+            Some("deeperdarker:bloom")
+        );
+        assert_eq!(sign_wood_type("minecraft:oak_sign"), None);
+        // Every carried sign form has a wood type and is a declared block.
+        let declared: Vec<&str> = ECHO_NEW_BLOCK_IDS
+            .iter()
+            .chain(BLOOM_NEW_BLOCK_IDS)
+            .filter(|id| id.contains("sign"))
+            .copied()
+            .collect();
+        assert_eq!(declared.len(), 8);
+        for id in declared {
+            assert!(sign_wood_type(id).is_some(), "{id} has no wood type");
+        }
+        // The four hanging forms pair with the standing forms of their wood.
+        for (sign, wood) in SIGN_WOOD_TYPES {
+            if sign.contains("hanging") {
+                let standing = sign.replace("hanging_", "").replace("_hanging", "");
+                assert_eq!(sign_wood_type(&standing), Some(*wood));
+            }
+        }
+    }
+
+    /// The ancient compass's needle, vanilla `CompassAngleState.calculate` (the
+    /// deterministic branch, no wobble): a target due east reads 270, then 180,
+    /// 90 and 0 as the player turns +90 degrees each time (the needle is
+    /// relative to the player's facing, so every quarter turn takes 90 off).
+    #[test]
+    fn ancient_compass_needle_turns_with_the_player() {
+        let origin = [0.5, 100.0, 0.5];
+        let east = [10, 64, 0];
+        assert!((needle_bearing(origin, 0.0, east) - 270.0).abs() < 1e-3);
+        assert!((needle_bearing(origin, 90.0, east) - 180.0).abs() < 1e-3);
+        assert!((needle_bearing(origin, 180.0, east) - 90.0).abs() < 1e-3);
+        assert!((needle_bearing(origin, 270.0, east) - 0.0).abs() < 1e-3);
+        // A target due north is -90 degrees off the target axis.
+        let north = [0, 64, -10];
+        assert!((needle_bearing(origin, 0.0, north) - 180.0).abs() < 1e-3);
+        assert!((needle_bearing(origin, 90.0, north) - 90.0).abs() < 1e-3);
+        // Yaw wraps: -90 is 270.
+        assert!(
+            (needle_bearing(origin, -90.0, east) - needle_bearing(origin, 270.0, east)).abs()
+                < 1e-3
+        );
+    }
+
+    /// The distance and the target filter: horizontal blocks to the start's
+    /// centre, same dimension only, and not when the player stands on it.
+    #[test]
+    fn ancient_compass_targets_its_own_dimension_at_horizontal_range() {
+        let tracker = TempleTracker::Linked {
+            dimension: "minecraft:overworld".into(),
+            pos: [400, 64, 400],
+        };
+        let origin = [384.5, 200.0, 400.5];
+        // x/z only: 16 blocks east, whatever the height.
+        assert!((temple_distance(origin, [400, 64, 400]) - 16.0).abs() < 1e-9);
+        assert!(
+            (temple_distance([376.5, 200.0, 392.5], [400, 64, 400]) - 640f64.sqrt()).abs() < 1e-9
+        );
+        assert_eq!(
+            compass_target(&tracker, "minecraft:overworld", origin),
+            Some([400, 64, 400])
+        );
+        // Another dimension has no needle: upstream spins it.
+        assert_eq!(compass_target(&tracker, "minecraft:the_end", origin), None);
+        // Standing inside the start's centre is no target either.
+        assert_eq!(
+            compass_target(&tracker, "minecraft:overworld", [400.5, 64.5, 400.5]),
+            None
+        );
+        assert_eq!(
+            compass_target(&TempleTracker::Empty, "minecraft:overworld", origin),
+            None
+        );
+        assert_eq!(
+            compass_target(&TempleTracker::Untracked, "minecraft:overworld", origin),
+            None
+        );
+    }
+
+    /// The `/deeperdarker compass` readout: one line per tracker shape, the
+    /// linked one carrying the vanilla needle bearing and the horizontal
+    /// distance from the player.
+    #[test]
+    fn ancient_compass_readout_names_its_tracker() {
+        let origin = [384.5, 200.0, 400.5];
+        assert_eq!(
+            compass_readout(
+                &TempleTracker::Untracked,
+                "minecraft:overworld",
+                origin,
+                0.0
+            ),
+            "ancient_compass untracked"
+        );
+        assert_eq!(
+            compass_readout(&TempleTracker::Empty, "minecraft:overworld", origin, 0.0),
+            "ancient_compass none"
+        );
+        let tracker = TempleTracker::Linked {
+            dimension: "minecraft:overworld".into(),
+            pos: [400, 64, 400],
+        };
+        assert_eq!(
+            compass_readout(&tracker, "minecraft:overworld", origin, 0.0),
+            "ancient_compass linked=minecraft:overworld@400,64,400 bearing=270.0 distance=16.0"
+        );
+        assert_eq!(
+            compass_readout(&tracker, "minecraft:overworld", origin, 90.0),
+            "ancient_compass linked=minecraft:overworld@400,64,400 bearing=180.0 distance=16.0"
+        );
+        assert_eq!(
+            compass_readout(&tracker, "minecraft:the_end", origin, 0.0),
+            "ancient_compass linked=minecraft:overworld@400,64,400 no-target"
+        );
+        // The search tag and radius are the jar's (5 rings, as upstream passes).
+        assert_eq!(ANCIENT_TEMPLE_TAG, "#deeperdarker:ancient_temple");
+        assert_eq!(TEMPLE_SEARCH_RADIUS, 5);
+    }
+
+    /// The jar's five brewing mixes are carried, one per (input, reagent),
+    /// in upstream order.
+    #[test]
+    fn brewing_mixes_are_the_jars_five() {
+        assert_eq!(BREWING_MIXES.len(), 5);
+        let mut seen = HashSet::new();
+        for m in BREWING_MIXES {
+            assert!(
+                seen.insert((m.input, m.reagent)),
+                "duplicate mix {} + {}",
+                m.input,
+                m.reagent
+            );
+        }
+    }
+
+    /// Awkward + gleam gel brews the glowing potion: 3600 ticks of vanilla
+    /// glowing, the jar's `DDPotions.GLOWING`.
+    #[test]
+    fn gleam_gel_turns_awkward_into_glowing() {
+        let out = brew_output("minecraft:awkward", GLEAM_GEL).expect("the jar brews glowing");
+        assert_eq!(out.output, GLOWING_POTION);
+        assert_eq!(
+            (out.effect, out.duration),
+            ("minecraft:glowing", POTION_DURATION)
+        );
+    }
+
+    /// Both sculk affinity routes agree, and only sculk affinity has a
+    /// redstone-extended form: the jar has no long glowing potion.
+    #[test]
+    fn sculk_affinity_routes_and_their_long_form() {
+        for (input, reagent) in [
+            ("minecraft:awkward", SOUL_CRYSTAL),
+            ("minecraft:invisibility", SOUL_DUST),
+        ] {
+            let out = brew_output(input, reagent).expect("a sculk affinity route");
+            assert_eq!(out.output, SCULK_AFFINITY_POTION);
+            assert_eq!(
+                (out.effect, out.duration),
+                (SCULK_AFFINITY_EFFECT, POTION_DURATION)
+            );
+        }
+        for (input, reagent) in [
+            (SCULK_AFFINITY_POTION, "minecraft:redstone"),
+            ("minecraft:long_invisibility", SOUL_DUST),
+        ] {
+            let out = brew_output(input, reagent).expect("a long sculk affinity route");
+            assert_eq!(out.output, LONG_SCULK_AFFINITY_POTION);
+            assert_eq!(
+                (out.effect, out.duration),
+                (SCULK_AFFINITY_EFFECT, LONG_POTION_DURATION)
+            );
+        }
+        // Redstone does not extend glowing: it is not a jar mix.
+        assert_eq!(brew_output(GLOWING_POTION, "minecraft:redstone"), None);
+    }
+
+    /// Pairs the jar does not brew answer nothing: sugar is vanilla's own
+    /// mundane route, gleam gel only works on awkward, and redstone extends
+    /// sculk affinity alone.
+    #[test]
+    fn unrelated_brewing_pairs_do_not_match() {
+        assert_eq!(brew_output("minecraft:awkward", "minecraft:sugar"), None);
+        assert_eq!(brew_output("minecraft:water", GLEAM_GEL), None);
+        assert_eq!(brew_output("minecraft:awkward", "minecraft:redstone"), None);
+        assert_eq!(brew_output(SCULK_AFFINITY_POTION, SOUL_DUST), None);
+    }
+
+    /// The effect declaration the content carries is the jar's: a beneficial
+    /// effect in its colour, and the potion ids live in the mod namespace.
+    #[test]
+    fn sculk_affinity_effect_matches_the_jar() {
+        assert_eq!(SCULK_AFFINITY_CATEGORY, "beneficial");
+        assert_eq!(SCULK_AFFINITY_COLOR, 0x0000_ffd0);
+        for id in [
+            GLOWING_POTION,
+            SCULK_AFFINITY_POTION,
+            LONG_SCULK_AFFINITY_POTION,
+            SCULK_AFFINITY_EFFECT,
+        ] {
+            assert!(id.starts_with("deeperdarker:"), "{id} is not ours");
+        }
     }
 }

@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "fossilized=false": {
+      "model": "deeperdarker:block/crystallized_amber"
+    },
+    "fossilized=true": {
       "model": "deeperdarker:block/crystallized_amber"
     }
   }

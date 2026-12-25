@@ -1,0 +1,9 @@
+{
+  "name": "sculk_affinity",
+  "effects": [
+    {
+      "id": "deeperdarker:sculk_affinity",
+      "duration": 9600
+    }
+  ]
+}
